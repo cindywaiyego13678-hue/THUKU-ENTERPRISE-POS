@@ -66,6 +66,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
 #product-list { max-height:22vh; }
 #cart-items { height:36vh; }
 @media (max-width:900px) { .pos-grid .card:last-child { display:flex; flex-direction:column; align-items:stretch; } #cart-items { height:auto; } }
+#cart-items td:first-child { width:55%; }
 </style>
 </head>
 
@@ -232,10 +233,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
 
 
         <p style="font-size:0.75rem; color:var(--muted); margin-top:6px;">
-          Use the Disc / Markup box on each line for that product only
-          (Ksh for the whole line).
-          Editing a line price is also recorded automatically
-          as a discount or markup in the reports.
+          
         </p>
 
 
@@ -1253,7 +1251,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
 
         el.innerHTML = `
           <table class="pos-table">
-            <thead><tr><th>#</th><th>Particulars</th><th>Department</th><th>Qty</th><th class="num">@</th><th class="num">Disc</th><th class="num">Markup</th><th class="num">Total</th><th></th></tr></thead>
+            <thead><tr><th>Product</th><th>Qty</th><th class="num">@</th><th class="num">Total</th><th></th></tr></thead>
             <tbody>
             ${cart.map((item, i) => {
               const price = itemPrice(item);
@@ -1263,17 +1261,13 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
               const d = lineDisc(item);
               const m = lineMark(item);
               return `<tr>
-                <td>${i + 1}</td>
                 <td><strong>${escapeHtml(item.product.name)}</strong>${changed ? `<div style="font-size:0.7rem;color:#b36b00;">list ${listPrice.toLocaleString()} · ${tag}</div>` : ''}</td>
-                <td>${escapeHtml(item.product.department || '')}</td>
                 <td style="white-space:nowrap;">
                   <button type="button" class="secondary" style="padding:1px 7px;" onclick="changeQuantity(${i}, -1)">−</button>
                   <span style="display:inline-block;min-width:22px;text-align:center;">${item.quantity}</span>
                   <button type="button" class="secondary" style="padding:1px 7px;" onclick="changeQuantity(${i}, 1)">+</button>
                 </td>
                 <td class="num"><input type="number" min="0" step="1" value="${price}" onchange="setLinePrice(${i}, this.value)" style="width:70px;padding:2px 6px;text-align:right;${changed ? 'border-color:#f0ad00;' : ''}"></td>
-                <td class="num"><input type="number" min="0" step="1" value="${d || ''}" placeholder="0" onchange="setLineDiscount(${i}, this.value)" style="width:60px;padding:2px 6px;text-align:right;${d ? 'border-color:#f0ad00;' : ''}"></td>
-                <td class="num"><input type="number" min="0" step="1" value="${m || ''}" placeholder="0" onchange="setLineMarkup(${i}, this.value)" style="width:60px;padding:2px 6px;text-align:right;${m ? 'border-color:#f0ad00;' : ''}"></td>
                 <td class="num"><strong>${lineNet(item).toLocaleString()}</strong></td>
                 <td><button type="button" class="danger" style="padding:1px 7px;" title="Remove line" onclick="changeQuantity(${i}, -${item.quantity})">✕</button></td>
               </tr>`;
