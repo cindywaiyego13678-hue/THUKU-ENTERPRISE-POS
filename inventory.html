@@ -21,6 +21,26 @@
     #products-table td:last-child { white-space:nowrap; }
     #products-table button { padding:5px 10px !important; }
   </style>
+<style>
+/* Same look as the POS screen */
+body, body.with-background { background:#d9e8f2; font-family:Tahoma, "Segoe UI", sans-serif; }
+.topbar { background:#1596bd; padding-top:6px; padding-bottom:6px; }
+body .container { max-width:none; width:100%; padding:4px 6px; margin:0; box-sizing:border-box; }
+.nav-tabs { margin-bottom:6px; gap:2px; }
+body .card, body .stat-card { border:1px solid #7fa8bd; border-radius:0; box-shadow:none; background:#eef5f9; padding:8px; margin-bottom:6px; }
+h2, h3 { margin-top:0; font-size:1rem; }
+table { width:100%; border-collapse:collapse; background:#fff; font-size:0.85rem; }
+th { background:#cfe3ee; border:1px solid #9bbdd0; }
+td { border:1px solid #d3e2ea; padding:3px 6px; }
+input, select, textarea { border-radius:0; }
+button:not(.danger):not(.secondary):not(.gold) { background:#49b3d3; color:#04222c; border:1px solid #0e6f8d; }
+button, .btn { border-radius:0; font-weight:700; }
+@media (max-width:900px) {
+  input, select, textarea { font-size:16px; }
+  .card { overflow-x:auto; }
+  .topbar { flex-wrap:wrap; gap:4px; }
+}
+</style>
 </head>
 <body>
   <div class="topbar">
