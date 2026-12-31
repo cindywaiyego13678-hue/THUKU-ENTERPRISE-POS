@@ -69,7 +69,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
 #cart-items td:first-child { width:55%; }
 
 /* Whole till on one computer screen */
-@media (min-width:901px) and (min-height:600px) {
+@media (min-width:901px) {
   body .container { height:calc(100vh - 56px); display:flex; flex-direction:column; box-sizing:border-box; margin:0 auto; }
   .topbar { height:56px; box-sizing:border-box; }
   .topbar h1 { font-size:1.1rem; margin:0; }
@@ -83,7 +83,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
   #dept-tabs button { padding:4px; }
   .pos-grid .field label { font-size:0.75rem; margin:0; }
   .pos-grid input, .pos-grid select { padding:3px 6px; font-size:0.85rem; }
-  .pos-grid .card:last-child { font-size:0.85rem; max-height:44vh; overflow:auto; }
+  .pos-grid .card:last-child { font-size:0.85rem; max-height:55vh; overflow:auto; }
   .card:last-child > div:first-child { display:none !important; }
   #cart-total { font-size:1.8rem; }
   .keys { margin-top:2px; gap:4px; }
@@ -100,7 +100,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
        TOP BAR
   ============================================================ -->
   <div class="topbar">
-    <h1>🛒 Point of Sale</h1>
+    <h1>🛒 Point of Sale <small>(new layout 2)</small></h1>
 
     <div style="display:flex;align-items:center;gap:12px;">
       <span id="sync-badge"></span>
