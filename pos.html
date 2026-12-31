@@ -67,6 +67,30 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
 #cart-items { height:36vh; }
 @media (max-width:900px) { .pos-grid .card:last-child { display:flex; flex-direction:column; align-items:stretch; } #cart-items { height:auto; } }
 #cart-items td:first-child { width:55%; }
+
+/* Whole till on one computer screen */
+@media (min-width:901px) and (min-height:600px) {
+  body .container { height:calc(100vh - 56px); display:flex; flex-direction:column; box-sizing:border-box; margin:0 auto; }
+  .topbar { height:56px; box-sizing:border-box; }
+  .topbar h1 { font-size:1.1rem; margin:0; }
+  .nav-tabs a { padding:4px 12px; }
+  .pos-grid { flex:1; min-height:0; grid-template-rows:minmax(0,1fr) auto; margin:0; }
+  .pos-grid .card { margin:0; }
+  .pos-grid .card:first-child { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .pos-grid .card:first-child > * { flex-shrink:0; margin-bottom:4px; }
+  .pos-grid .card:first-child #product-list { flex:1 1 0; height:auto; max-height:none; min-height:60px; }
+  .pos-grid .card:first-child #cart-items { flex:2 1 0; height:auto; max-height:none; min-height:90px; margin:0; }
+  #dept-tabs button { padding:4px; }
+  .pos-grid .field label { font-size:0.75rem; margin:0; }
+  .pos-grid input, .pos-grid select { padding:3px 6px; font-size:0.85rem; }
+  .pos-grid .card:last-child { font-size:0.85rem; max-height:44vh; overflow:auto; }
+  .card:last-child > div:first-child { display:none !important; }
+  #cart-total { font-size:1.8rem; }
+  .keys { margin-top:2px; gap:4px; }
+  .keys button { padding:5px; }
+  .keys #checkout-btn { padding:8px; }
+  .card:last-child > div:last-child { max-height:70px; overflow:auto; margin-top:4px !important; padding-top:4px !important; }
+}
 </style>
 </head>
 
@@ -1760,6 +1784,17 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
           const buttons = [
             { label: phone ? '📱 Send pay details' : '📋 Copy pay details', cls: 'secondary', handler: sendInstructions },
             { label: 'Verify payment', handler: submit },
+            ...(canOverride ? [
+            {
+              label: 'Finish without code',
+              cls: 'gold',
+              handler: () => {
+                if (!confirm('Finish without an M-Pesa code? Check that the money has arrived first.')) return;
+                closePayModal();
+                resolve({ code: null, verified: false });
+              }
+            }
+            ] : []),
             { label: 'Cancel', cls: 'secondary', handler: cancel }
           ];
           if (overrideOffered) {
@@ -1923,7 +1958,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
           errorEl.textContent = 'The sale date is not valid.';
           errorEl.style.display = 'block';
           btn.disabled = false;
-          btn.textContent = 'Complete Sale';
+          btn.textContent = 'POST [F10]';
           return;
         }
 
@@ -1931,7 +1966,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
           errorEl.textContent = 'The sale date cannot be in the future.';
           errorEl.style.display = 'block';
           btn.disabled = false;
-          btn.textContent = 'Complete Sale';
+          btn.textContent = 'POST [F10]';
           return;
         }
 
@@ -1945,7 +1980,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
           errorEl.textContent = 'Cash received is less than the total.';
           errorEl.style.display = 'block';
           btn.disabled = false;
-          btn.textContent = 'Complete Sale';
+          btn.textContent = 'POST [F10]';
           return;
         }
       }
@@ -1982,7 +2017,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
         }
 
         btn.disabled = false;
-        btn.textContent = 'Complete Sale';
+        btn.textContent = 'POST [F10]';
       };
 
       if (isMpesa) {
@@ -2264,7 +2299,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
 
           btn.disabled = false;
 
-          btn.textContent = 'Complete Sale';
+          btn.textContent = 'POST [F10]';
 
           return;
         }
@@ -2281,7 +2316,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
 
       btn.disabled = false;
 
-      btn.textContent = 'Complete Sale';
+      btn.textContent = 'POST [F10]';
 
       /* Reload current stock. */
       if (successfulOnlineSale) {
