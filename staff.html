@@ -1,27 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Owner Dashboard — Thuku Enterprise</title>
-
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0f2137">
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    body .container { max-width: 1400px; }
-    .card { padding: 22px; }
-    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-    .stat-card { padding: 20px; }
-    .card table th { padding: 10px 14px; white-space: nowrap; }
-    .card table td { padding: 10px 14px; vertical-align: middle; }
-    #low-stock-list > div, #recent-sales > div { padding-left: 4px; padding-right: 4px; }
-    .dash-cols { gap: 20px; }
-    @media (max-width: 900px) { .dash-cols { grid-template-columns: 1fr !important; } }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff — Thuku Enterprise</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f2137">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 /* Same look as the POS screen */
 body, body.with-background { background:#d9e8f2; font-family:Tahoma, "Segoe UI", sans-serif; }
@@ -43,1440 +29,222 @@ button, .btn { border-radius:0; font-weight:700; }
 }
 </style>
 </head>
-
 <body>
-
   <div class="topbar">
-
-    <h1>📊 Owner Dashboard</h1>
-
+    <h1>👥 Staff</h1>
     <div style="display:flex; align-items:center; gap:12px;">
-
       <span class="role-tag" id="staff-name">...</span>
-
-      <button
-        class="secondary"
-        onclick="logout()"
-        style="color:#fff; border-color:#3a5169;">
-        Logout
-      </button>
-
+      <button class="secondary" onclick="logout()" style="color:#fff; border-color:#3a5169;">Logout</button>
     </div>
-
   </div>
-
 
   <div class="container">
-
     <div class="nav-tabs" id="nav-tabs"></div>
 
-
-    <!-- =======================================================
-         STATISTICS
-    ======================================================== -->
-
-    <div class="grid grid-4" style="margin-bottom:20px;">
-
-      <div class="stat-card">
-        <div class="label">Today's Revenue</div>
-        <div class="value good" id="stat-today-revenue">—</div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">Add New Staff Member</h3>
+        <button onclick="toggleAddForm()" id="toggle-add-btn">+ New Staff</button>
       </div>
-
-      <div class="stat-card">
-        <div class="label">Today's Sales</div>
-        <div class="value" id="stat-today-count">—</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="label">This Week</div>
-        <div class="value" id="stat-week-revenue">—</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="label">Low Stock Items</div>
-        <div class="value alert" id="stat-low-stock">—</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="label">Today's Gross Profit</div>
-        <div class="value good" id="stat-today-profit">—</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="label">Today's Losses</div>
-        <div class="value alert" id="stat-today-losses">—</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="label">Today by Payment</div>
-        <div id="stat-today-pay" style="white-space:pre-line;">—</div>
-      </div>
-
-    </div>
-
-
-    <!-- =======================================================
-         RECENT SALES + LOW STOCK
-    ======================================================== -->
-
-    <div class="grid dash-cols" style="grid-template-columns:1.2fr 1fr;">
-
-      <div class="card">
-
-        <h3 style="margin-top:0;">
-          Recent Sales
-        </h3>
-
-        <div
-          id="recent-sales"
-          style="max-height:400px; overflow-y:auto;">
+      <div id="add-staff-form" style="display:none; margin-top:14px;">
+        <div class="grid grid-2">
+          <div class="field"><label>Full name</label><input id="ns-name" placeholder="e.g. Nelly Wanjiru"></div>
+          <div class="field"><label>Email</label><input id="ns-email" type="email" placeholder="nelly@shop.com"></div>
+          <div class="field"><label>Temporary password</label><input id="ns-password" type="text" placeholder="At least 6 characters"></div>
+          <div class="field">
+            <label>Role</label>
+            <select id="ns-role" onchange="toggleDeptField()">
+              <option value="cashier">Cashier — POS only</option>
+              <option value="manager">Manager — POS + Inventory</option>
+              <option value="admin">Admin — full access</option>
+            </select>
+          </div>
+          <div class="field" id="ns-dept-field">
+            <label>Department (shop)</label>
+            <select id="ns-department">
+              <option value="Household Items">Household Items</option>
+              <option value="Clothes & Shoes">Clothes &amp; Shoes</option>
+            </select>
+          </div>
         </div>
-
+        <p style="font-size:0.8rem; color:var(--muted); margin-top:-4px;">Cashiers and managers only see and sell products in their assigned department. Admins always see both. Share the password with them directly — they can change it later.</p>
+        <button onclick="addStaff()" id="add-staff-btn">Create Staff Account</button>
+        <p class="error-text" id="add-staff-error" style="display:none;"></p>
       </div>
-
-
-      <div class="card">
-
-        <h3 style="margin-top:0;">
-          ⚠️ Low Stock
-        </h3>
-
-        <div id="low-stock-list"></div>
-
-      </div>
-
     </div>
-
-
-    <!-- =======================================================
-         INCOMING TRANSFERS
-    ======================================================== -->
 
     <div class="card">
-
-      <h3 style="margin-top:0;">
-        🚚 Incoming Transfers from Store
-      </h3>
-
-      <div id="incoming-transfers-list"></div>
-
+      <h3 style="margin-top:0;">Current Staff</h3>
+      <div id="staff-list"></div>
     </div>
-
-
-    <!-- =======================================================
-         TOP SELLERS
-    ======================================================== -->
-
-    <div class="card">
-
-      <h3 style="margin-top:0;">
-        🏆 Top Sellers (Last 30 Days)
-      </h3>
-
-      <div id="top-sellers"></div>
-
-    </div>
-
   </div>
-
-
-  <!-- =========================================================
-       SCRIPTS
-  ========================================================== -->
 
   <script src="js/offline-cache.js"></script>
   <script src="js/supabase-config.js"></script>
-
   <script>
-
-    // ==========================================================
-    // FIXED LOW STOCK THRESHOLD
-    //
-    // EVERY product with stock 5 or below is LOW STOCK.
-    // reorder_level is NOT used.
-    // ==========================================================
-
-    const LOW_STOCK_THRESHOLD = 5;
-
-
-    // ==========================================================
-    // CURRENT STAFF
-    // ==========================================================
-
     let currentStaff = null;
+    let allStaff = [];
 
+    const STAFF_FUNCTION_URL = 'https://ipbqeyeanlyvklrjcbxl.supabase.co/functions/v1/create-staff';
 
-    // ==========================================================
-    // INITIALIZE DASHBOARD
-    // ==========================================================
-
-    (async function initDashboard() {
-
-      try {
-
-        currentStaff =
-          await requireAuth(['admin', 'owner']);
-
-        if (!currentStaff) return;
-
-
-        document.getElementById(
-          'staff-name'
-        ).textContent =
-          `${currentStaff.full_name} (${currentStaff.role})`;
-
-
-        renderNav(currentStaff.role);
-
-
-        await Promise.all([
-          loadStats(),
-          loadRecentSales(),
-          loadLowStock(),
-          loadTopSellers(),
-          loadIncomingTransfers()
-        ]);
-
-
-      } catch (error) {
-
-        console.error(
-          'Dashboard initialization error:',
-          error
-        );
-
-      }
-
+    (async () => {
+      currentStaff = await requireAuth(['admin']);
+      if (!currentStaff) return;
+      document.getElementById('staff-name').textContent = `${currentStaff.full_name} (owner)`;
+      renderNav();
+      await loadStaff();
     })();
 
+    function renderNav() {
+      document.getElementById('nav-tabs').innerHTML = `
+        <a href="pos.html">POS</a>
+        <a href="inventory.html">Inventory</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="staff.html" class="active">Staff</a>
+        <a href="reports.html">Reports</a>
+      `;
+    }
 
-    // ==========================================================
-    // AUTO REFRESH EVERY 60 SECONDS
-    // ==========================================================
+    function toggleDeptField() {
+      const role = document.getElementById('ns-role').value;
+      const field = document.getElementById('ns-dept-field');
+      // Admins always have full access — department field isn't relevant to them.
+      field.style.display = role === 'admin' ? 'none' : 'block';
+    }
 
-    setInterval(async () => {
+    function toggleAddForm() {
+      const f = document.getElementById('add-staff-form');
+      f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function loadStaff() {
+      const { data, error } = await supabaseClient.from('staff').select('*').order('full_name');
+      if (error) { console.error(error); return; }
+      allStaff = data;
+      renderStaffList(allStaff);
+    }
+
+    function renderStaffList(staffRows) {
+      const el = document.getElementById('staff-list');
+      if (!staffRows.length) { el.innerHTML = '<div class="empty-state">No staff yet.</div>'; return; }
+      el.innerHTML = `
+        <table>
+          <thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            ${staffRows.map(s => `
+              <tr>
+                <td>${escapeHtml(s.full_name)}</td>
+                <td><span class="badge in_stock">${s.role}</span></td>
+                <td style="font-size:0.8rem;">${s.role === 'admin' ? 'Both (admin)' : escapeHtml(s.department || '⚠️ none set')}</td>
+                <td>${s.is_active ? '<span class="badge in_stock">active</span>' : '<span class="badge low">inactive</span>'}</td>
+                <td style="display:flex; gap:6px;">
+                  ${s.id !== currentStaff.id ? `
+                    <button class="secondary" style="padding:6px 10px; font-size:0.8rem;" onclick='toggleActive(${JSON.stringify(s.id)}, ${s.is_active})'>${s.is_active ? 'Deactivate' : 'Reactivate'}</button>
+                    <button class="danger" style="padding:6px 10px; font-size:0.8rem;" onclick='deleteStaff(${JSON.stringify(s.id)}, ${JSON.stringify(s.full_name)})'>Delete</button>
+                  ` : '<span style="color:var(--muted); font-size:0.8rem;">You</span>'}
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    async function addStaff() {
+      const errorEl = document.getElementById('add-staff-error');
+      errorEl.style.display = 'none';
+
+      const full_name = document.getElementById('ns-name').value.trim();
+      const email = document.getElementById('ns-email').value.trim();
+      const password = document.getElementById('ns-password').value;
+      const role = document.getElementById('ns-role').value;
+      // Admins always see both departments, so we don't send one for them.
+      const department = role === 'admin' ? null : document.getElementById('ns-department').value;
+
+      if (!full_name || !email || !password) {
+        errorEl.textContent = 'Please fill in all fields.';
+        errorEl.style.display = 'block';
+        return;
+      }
+      if (password.length < 6) {
+        errorEl.textContent = 'Password must be at least 6 characters.';
+        errorEl.style.display = 'block';
+        return;
+      }
+      if (role !== 'admin' && !department) {
+        errorEl.textContent = 'Please select a department for this staff member.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      const btn = document.getElementById('add-staff-btn');
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
 
       try {
-
-        await Promise.all([
-          loadStats(),
-          loadRecentSales(),
-          loadLowStock()
-        ]);
-
-      } catch (error) {
-
-        console.error(
-          'Dashboard refresh error:',
-          error
-        );
-
-      }
-
-    }, 60000);
-
-
-    // ==========================================================
-    // NAVIGATION
-    // ==========================================================
-
-    function renderNav(role) {
-
-      const tabs = [
-        {
-          href: 'pos.html',
-          label: 'POS'
-        }
-      ];
-
-
-      if (role === 'admin') {
-
-        tabs.push({
-          href: 'inventory.html',
-          label: 'Inventory'
-        });
-
-      }
-
-
-      tabs.push({
-        href: 'dashboard.html',
-        label: 'Dashboard'
-      });
-
-
-      if (role === 'admin') {
-
-        tabs.push({
-          href: 'staff.html',
-          label: 'Staff'
-        });
-
-      }
-
-
-      tabs.push({
-        href: 'reports.html',
-        label: 'Reports'
-      });
-
-
-      document.getElementById(
-        'nav-tabs'
-      ).innerHTML =
-
-        tabs.map(tab => {
-
-          const active =
-            tab.href === 'dashboard.html'
-              ? 'active'
-              : '';
-
-
-          return `
-            <a
-              href="${escapeHtml(tab.href)}"
-              class="${active}">
-              ${escapeHtml(tab.label)}
-            </a>
-          `;
-
-        }).join('');
-
-    }
-
-
-    // ==========================================================
-    // LOW STOCK CHECK
-    //
-    // THIS IS THE ONLY RULE:
-    //
-    // 0 - 5  = LOW STOCK
-    // 6+     = HEALTHY
-    //
-    // reorder_level is intentionally ignored.
-    // ==========================================================
-
-    function isLowStock(product) {
-
-      const stock =
-        Number(product.stock_quantity ?? 0);
-
-
-      return stock <= LOW_STOCK_THRESHOLD;
-
-    }
-
-
-    // ==========================================================
-    // DATE HELPERS
-    // ==========================================================
-
-    function startOfDayISO() {
-
-      const date = new Date();
-
-      date.setHours(0, 0, 0, 0);
-
-      return date.toISOString();
-
-    }
-
-
-    function startOfWeekISO() {
-
-      const date = new Date();
-
-      const day = date.getDay();
-
-      const diff =
-        date.getDate() -
-        day +
-        (day === 0 ? -6 : 1);
-
-
-      date.setDate(diff);
-
-      date.setHours(0, 0, 0, 0);
-
-      return date.toISOString();
-
-    }
-
-
-    // ==========================================================
-    // LOAD DASHBOARD STATISTICS
-    // ==========================================================
-
-    async function loadStats() {
-
-      const todayStart =
-        startOfDayISO();
-
-      const weekStart =
-        startOfWeekISO();
-
-
-      // --------------------------------------------------------
-      // TODAY'S SALES
-      // --------------------------------------------------------
-
-      const {
-        data: todaySales,
-        error: todaySalesError
-      } = await supabaseClient
-        .from('sales')
-        .select('total_amount, payment_method')
-        .eq('status', 'completed')
-        .gte('created_at', todayStart);
-
-
-      if (todaySalesError) {
-
-        console.error(
-          'Today sales error:',
-          todaySalesError
-        );
-
-      }
-
-
-      // --------------------------------------------------------
-      // THIS WEEK'S SALES
-      // --------------------------------------------------------
-
-      const {
-        data: weekSales,
-        error: weekSalesError
-      } = await supabaseClient
-        .from('sales')
-        .select('total_amount')
-        .eq('status', 'completed')
-        .gte('created_at', weekStart);
-
-
-      if (weekSalesError) {
-
-        console.error(
-          'Weekly sales error:',
-          weekSalesError
-        );
-
-      }
-
-
-      // --------------------------------------------------------
-      // PRODUCTS
-      //
-      // IMPORTANT:
-      // Only stock_quantity is needed for low-stock detection.
-      // reorder_level is deliberately NOT selected or used.
-      // --------------------------------------------------------
-
-      const {
-        data: products,
-        error: productsError
-      } = await supabaseClient
-        .from('products')
-        .select(`
-          id,
-          name,
-          stock_quantity
-        `)
-        .eq('is_active', true);
-
-
-      if (productsError) {
-
-        console.error(
-          'Products error:',
-          productsError
-        );
-
-      }
-
-
-      // --------------------------------------------------------
-      // TODAY'S SALE ITEMS
-      // --------------------------------------------------------
-
-      const {
-        data: todayItems,
-        error: todayItemsError
-      } = await supabaseClient
-        .from('sale_items')
-        .select(`
-          quantity,
-          unit_price,
-          products(cost),
-          sales!inner(
-            created_at,
-            status
-          )
-        `)
-        .gte(
-          'sales.created_at',
-          todayStart
-        )
-        .eq(
-          'sales.status',
-          'completed'
-        );
-
-
-      if (todayItemsError) {
-
-        console.error(
-          'Today items error:',
-          todayItemsError
-        );
-
-      }
-
-
-      // --------------------------------------------------------
-      // TODAY'S LOSSES
-      // --------------------------------------------------------
-
-      const {
-        data: todayLosses,
-        error: lossesError
-      } = await supabaseClient
-        .from('stock_losses')
-        .select('cost_value')
-        .gte(
-          'created_at',
-          todayStart
-        );
-
-
-      if (lossesError) {
-
-        console.error(
-          'Losses error:',
-          lossesError
-        );
-
-      }
-
-
-      // ========================================================
-      // REVENUE
-      // ========================================================
-
-      const todayRevenue =
-        (todaySales || []).reduce(
-          (sum, sale) =>
-            sum +
-            Number(
-              sale.total_amount || 0
-            ),
-          0
-        );
-
-
-      const paid = {};
-      (todaySales || []).forEach(sale => {
-        const key = sale.payment_method || 'other';
-        paid[key] = (paid[key] || 0) + Number(sale.total_amount || 0);
-      });
-      const payNames = { cash: 'Cash', paybill: 'Paybill', pochi: 'Pochi', card: 'Card', mpesa: 'M-Pesa' };
-      document.getElementById('stat-today-pay').textContent =
-        todaySalesError ? 'Could not load' :
-        Object.entries(paid)
-          .map(([key, sum]) => `${payNames[key] || key}: Ksh ${sum.toLocaleString()}`)
-          .join('\n') || 'No sales yet';
-
-      const weekRevenue =
-        (weekSales || []).reduce(
-          (sum, sale) =>
-            sum +
-            Number(
-              sale.total_amount || 0
-            ),
-          0
-        );
-
-
-      // ========================================================
-      // LOW STOCK
-      //
-      // EXACT RULE:
-      // stock_quantity <= 5
-      // ========================================================
-
-      const lowStockProducts =
-        (products || []).filter(
-          product => isLowStock(product)
-        );
-
-
-      const lowStockCount =
-        lowStockProducts.length;
-
-
-      // ========================================================
-      // GROSS PROFIT
-      // ========================================================
-
-      const todayProfit =
-        (todayItems || []).reduce(
-          (sum, item) => {
-
-            const sellingPrice =
-              Number(
-                item.unit_price || 0
-              );
-
-
-            const cost =
-              Number(
-                item.products?.cost || 0
-              );
-
-
-            const quantity =
-              Number(
-                item.quantity || 1
-              );
-
-
-            return sum +
-              (
-                (sellingPrice - cost) *
-                quantity
-              );
-
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        const res = await fetch(STAFF_FUNCTION_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`
           },
-          0
-        );
-
-
-      // ========================================================
-      // LOSSES
-      // ========================================================
-
-      const todayLossValue =
-        (todayLosses || []).reduce(
-          (sum, loss) =>
-            sum +
-            Number(
-              loss.cost_value || 0
-            ),
-          0
-        );
-
-
-      // ========================================================
-      // UPDATE STAT CARDS
-      // ========================================================
-
-      document.getElementById(
-        'stat-today-revenue'
-      ).textContent =
-        `Ksh ${formatNumber(todayRevenue)}`;
-
-
-      document.getElementById(
-        'stat-today-count'
-      ).textContent =
-        (todaySales || []).length;
-
-
-      document.getElementById(
-        'stat-week-revenue'
-      ).textContent =
-        `Ksh ${formatNumber(weekRevenue)}`;
-
-
-      document.getElementById(
-        'stat-low-stock'
-      ).textContent =
-        lowStockCount;
-
-
-      document.getElementById(
-        'stat-today-profit'
-      ).textContent =
-        `Ksh ${formatNumber(
-          Math.round(todayProfit)
-        )}`;
-
-
-      document.getElementById(
-        'stat-today-losses'
-      ).textContent =
-        `Ksh ${formatNumber(
-          Math.round(todayLossValue)
-        )}`;
-
-    }
-
-
-    // ==========================================================
-    // RECENT SALES
-    // ==========================================================
-
-    async function loadRecentSales() {
-
-      const {
-        data,
-        error
-      } = await supabaseClient
-        .from('sales')
-        .select(`
-          *,
-          staff(full_name),
-          sale_items(
-            *,
-            products(name)
-          )
-        `)
-        .order('created_at', {
-          ascending: false
-        })
-        .limit(15);
-
-
-      const element =
-        document.getElementById(
-          'recent-sales'
-        );
-
-
-      if (error) {
-
-        console.error(
-          'Recent sales error:',
-          error
-        );
-
-        element.innerHTML =
-          '<div class="empty-state">Unable to load sales.</div>';
-
-        return;
-
-      }
-
-
-      if (!data || !data.length) {
-
-        element.innerHTML =
-          '<div class="empty-state">No sales yet.</div>';
-
-        return;
-
-      }
-
-
-      element.innerHTML =
-        data.map(sale => {
-
-          const items =
-            (sale.sale_items || [])
-              .map(item => {
-
-                const name =
-                  item.products?.name ||
-                  'Unknown product';
-
-
-                const quantity =
-                  Number(
-                    item.quantity || 1
-                  );
-
-
-                return quantity > 1
-                  ? `${name} x${quantity}`
-                  : name;
-
-              })
-              .join(', ');
-
-
-          const time =
-            new Date(
-              sale.created_at
-            ).toLocaleString(
-              'en-KE',
-              {
-                dateStyle: 'medium',
-                timeStyle: 'short'
-              }
-            );
-
-
-          return `
-            <div
-              style="
-                padding:8px 0;
-                border-bottom:1px solid var(--border);
-              "
-            >
-
-              <div
-                style="
-                  display:flex;
-                  justify-content:space-between;
-                "
-              >
-
-                <strong>
-                  Ksh ${formatNumber(
-                    Number(
-                      sale.total_amount || 0
-                    )
-                  )}
-                </strong>
-
-                <span class="badge in_stock">
-                  ${escapeHtml(
-                    sale.payment_method || '—'
-                  )}
-                </span>
-
-              </div>
-
-
-              <div
-                style="
-                  font-size:0.8rem;
-                  color:var(--muted);
-                "
-              >
-                ${escapeHtml(items)}
-              </div>
-
-
-              <div
-                style="
-                  font-size:0.75rem;
-                  color:var(--muted);
-                "
-              >
-                ${escapeHtml(time)}
-                ·
-                ${escapeHtml(
-                  sale.staff?.full_name ||
-                  'staff'
-                )}
-              </div>
-
-            </div>
-          `;
-
-        }).join('');
-
-    }
-
-
-    // ==========================================================
-    // LOW STOCK LIST
-    // ==========================================================
-
-    async function loadLowStock() {
-
-      const element =
-        document.getElementById(
-          'low-stock-list'
-        );
-
-
-      const {
-        data,
-        error
-      } = await supabaseClient
-        .from('products')
-        .select(`
-          id,
-          name,
-          stock_quantity
-        `)
-        .eq('is_active', true)
-        .order('stock_quantity', {
-          ascending: true
+          body: JSON.stringify({ action: 'create', full_name, email, password, role, department })
         });
+        const result = await res.json();
 
+        if (!res.ok) throw new Error(result.error || 'Failed to create staff member');
 
-      if (error) {
-
-        console.error(
-          'Low stock error:',
-          error
-        );
-
-        element.innerHTML =
-          '<div class="empty-state">Unable to load stock.</div>';
-
-        return;
-
+        alert(`${full_name} was added as ${role}. Share their email and password with them so they can log in.`);
+        document.getElementById('ns-name').value = '';
+        document.getElementById('ns-email').value = '';
+        document.getElementById('ns-password').value = '';
+        document.getElementById('ns-role').value = 'cashier';
+        toggleDeptField();
+        toggleAddForm();
+        await loadStaff();
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
       }
 
-
-      // ========================================================
-      // EXACT LOW STOCK RULE
-      // stock <= 5
-      // ========================================================
-
-      const lowStock =
-        (data || []).filter(
-          product => isLowStock(product)
-        );
-
-
-      if (!lowStock.length) {
-
-        element.innerHTML =
-          '<div class="empty-state">All stock levels healthy.</div>';
-
-        return;
-
-      }
-
-
-      element.innerHTML =
-        lowStock.map(product => {
-
-          const stock =
-            Number(
-              product.stock_quantity ?? 0
-            );
-
-
-          let badgeText;
-
-
-          if (stock <= 0) {
-
-            badgeText =
-              'OUT OF STOCK';
-
-          } else {
-
-            badgeText =
-              `${stock} left`;
-
-          }
-
-
-          return `
-            <div
-              style="
-                display:flex;
-                justify-content:space-between;
-                align-items:center;
-                gap:10px;
-                padding:10px 0;
-                border-bottom:1px solid var(--border);
-                font-size:0.88rem;
-              "
-            >
-
-              <div>
-
-                <div>
-                  <strong>
-                    ${escapeHtml(
-                      product.name
-                    )}
-                  </strong>
-                </div>
-
-                <div
-                  style="
-                    font-size:0.72rem;
-                    color:var(--muted);
-                  "
-                >
-                  Low stock threshold: ${LOW_STOCK_THRESHOLD}
-                </div>
-
-              </div>
-
-
-              <span class="badge low">
-                ${badgeText}
-              </span>
-
-            </div>
-          `;
-
-        }).join('');
-
+      btn.disabled = false;
+      btn.textContent = 'Create Staff Account';
     }
 
-
-    // ==========================================================
-    // TOP SELLERS
-    // ==========================================================
-
-    async function loadTopSellers() {
-
-      const thirtyDaysAgo =
-        new Date(
-          Date.now() -
-          30 * 24 * 60 * 60 * 1000
-        ).toISOString();
-
-
-      const {
-        data,
-        error
-      } = await supabaseClient
-        .from('sale_items')
-        .select(`
-          product_id,
-          unit_price,
-          quantity,
-          products(name),
-          sales!inner(
-            created_at,
-            status
-          )
-        `)
-        .gte(
-          'sales.created_at',
-          thirtyDaysAgo
-        )
-        .eq(
-          'sales.status',
-          'completed'
-        );
-
-
-      const element =
-        document.getElementById(
-          'top-sellers'
-        );
-
-
-      if (error) {
-
-        console.error(
-          'Top sellers error:',
-          error
-        );
-
-        element.innerHTML =
-          '<div class="empty-state">Unable to load top sellers.</div>';
-
-        return;
-
-      }
-
-
-      if (!data || !data.length) {
-
-        element.innerHTML =
-          '<div class="empty-state">No sales in the last 30 days.</div>';
-
-        return;
-
-      }
-
-
-      const tally = {};
-
-
-      data.forEach(item => {
-
-        const productId =
-          item.product_id;
-
-
-        const productName =
-          item.products?.name ||
-          'Unknown';
-
-
-        if (!tally[productId]) {
-
-          tally[productId] = {
-            name: productName,
-            count: 0,
-            revenue: 0
-          };
-
-        }
-
-
-        const quantity =
-          Number(
-            item.quantity || 1
-          );
-
-
-        const price =
-          Number(
-            item.unit_price || 0
-          );
-
-
-        tally[productId].count +=
-          quantity;
-
-
-        tally[productId].revenue +=
-          price * quantity;
-
-      });
-
-
-      const sorted =
-        Object.values(tally)
-          .sort(
-            (a, b) =>
-              b.count - a.count
-          )
-          .slice(0, 8);
-
-
-      element.innerHTML = `
-        <table>
-
-          <thead>
-
-            <tr>
-              <th>Product</th>
-              <th>Units Sold</th>
-              <th>Revenue</th>
-            </tr>
-
-          </thead>
-
-          <tbody>
-
-            ${sorted.map(item => `
-              <tr>
-
-                <td>
-                  ${escapeHtml(item.name)}
-                </td>
-
-                <td>
-                  ${item.count}
-                </td>
-
-                <td>
-                  Ksh ${formatNumber(
-                    item.revenue
-                  )}
-                </td>
-
-              </tr>
-            `).join('')}
-
-          </tbody>
-
-        </table>
-      `;
-
+    async function toggleActive(staffId, currentlyActive) {
+      const { error } = await supabaseClient
+        .from('staff')
+        .update({ is_active: !currentlyActive })
+        .eq('id', staffId);
+      if (error) { alert('Error: ' + error.message); return; }
+      await loadStaff();
     }
 
+    async function deleteStaff(staffId, fullName) {
+      if (!confirm(`Permanently delete ${fullName}'s account? This cannot be undone. Their past sales records will be kept, but they will no longer be able to log in.`)) return;
 
-    // ==========================================================
-    // INCOMING TRANSFERS
-    // ==========================================================
-
-    async function loadIncomingTransfers() {
-
-      const {
-        data,
-        error
-      } = await supabaseClient
-        .from('incoming_transfers')
-        .select('*')
-        .order('received_at', {
-          ascending: false
-        })
-        .limit(20);
-
-
-      const element =
-        document.getElementById(
-          'incoming-transfers-list'
-        );
-
-
-      if (error) {
-
-        console.error(
-          'Incoming transfers error:',
-          error
-        );
-
-        element.innerHTML =
-          '<div class="empty-state">Unable to load transfers.</div>';
-
-        return;
-
+      try {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        const res = await fetch(STAFF_FUNCTION_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify({ action: 'delete', staff_id: staffId })
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || 'Failed to delete staff member');
+        await loadStaff();
+      } catch (err) {
+        alert('Error: ' + err.message);
       }
-
-
-      if (!data || !data.length) {
-
-        element.innerHTML =
-          '<div class="empty-state">No transfers from the store yet.</div>';
-
-        return;
-
-      }
-
-
-      element.innerHTML = `
-        <table>
-
-          <thead>
-
-            <tr>
-              <th>Date</th>
-              <th>Sent By</th>
-              <th>Items</th>
-              <th>Value</th>
-              <th>Payment</th>
-              <th></th>
-            </tr>
-
-          </thead>
-
-          <tbody>
-
-            ${data.map(transfer => {
-
-              const date =
-                new Date(
-                  transfer.received_at
-                ).toLocaleString(
-                  'en-KE',
-                  {
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  }
-                );
-
-
-              const items =
-                Array.isArray(
-                  transfer.items
-                )
-                  ? transfer.items.map(item => {
-
-                      return `
-                        ${Number(
-                          item.quantity || 0
-                        )}
-                        ×
-                        ${escapeHtml(
-                          item.product_name ||
-                          'Unknown'
-                        )}
-                      `;
-
-                    }).join('<br>')
-
-                  : '—';
-
-
-              const paymentStatus =
-                transfer.payment_status ||
-                'unpaid';
-
-
-              const badgeClass =
-                paymentStatus === 'paid'
-                  ? 'in_stock'
-                  : 'low';
-
-
-              return `
-                <tr>
-
-                  <td
-                    style="
-                      font-size:0.82rem;
-                      white-space:nowrap;
-                    "
-                  >
-                    ${escapeHtml(date)}
-                  </td>
-
-
-                  <td
-                    style="font-size:0.85rem;"
-                  >
-                    ${escapeHtml(
-                      transfer.sent_by ||
-                      '—'
-                    )}
-                  </td>
-
-
-                  <td
-                    style="font-size:0.82rem;"
-                  >
-                    ${items}
-                  </td>
-
-
-                  <td>
-                    Ksh ${formatNumber(
-                      Number(
-                        transfer.total_value ||
-                        0
-                      )
-                    )}
-                  </td>
-
-
-                  <td>
-
-                    <span
-                      class="badge ${badgeClass}"
-                    >
-                      ${escapeHtml(
-                        paymentStatus
-                      )}
-                    </span>
-
-                  </td>
-
-
-                  <td>
-
-                    ${
-                      paymentStatus !== 'paid'
-                        ? `
-                          <button
-                            class="secondary"
-                            style="
-                              padding:5px 8px;
-                              font-size:0.78rem;
-                            "
-                            onclick="markTransferPaid('${escapeJs(
-                              transfer.id
-                            )}')"
-                          >
-                            Mark Paid
-                          </button>
-                        `
-                        : ''
-                    }
-
-                  </td>
-
-                </tr>
-              `;
-
-            }).join('')}
-
-          </tbody>
-
-        </table>
-      `;
-
     }
 
-
-    // ==========================================================
-    // MARK TRANSFER AS PAID
-    // ==========================================================
-
-    async function markTransferPaid(id) {
-
-      if (
-        !confirm(
-          'Mark this transfer as fully paid?'
-        )
-      ) {
-
-        return;
-
-      }
-
-
-      const {
-        error
-      } = await supabaseClient
-        .from('incoming_transfers')
-        .update({
-          payment_status: 'paid'
-        })
-        .eq('id', id);
-
-
-      if (error) {
-
-        console.error(
-          'Payment update error:',
-          error
-        );
-
-        alert(
-          'Error: ' +
-          error.message
-        );
-
-        return;
-
-      }
-
-
-      await loadIncomingTransfers();
-
-    }
-
-
-    // ==========================================================
-    // NUMBER FORMAT
-    // ==========================================================
-
-    function formatNumber(value) {
-
-      return Number(value || 0)
-        .toLocaleString(
-          'en-KE',
-          {
-            maximumFractionDigits: 2
-          }
-        );
-
-    }
-
-
-    // ==========================================================
-    // HTML ESCAPING
-    // ==========================================================
-
-    function escapeHtml(value) {
-
-      const div =
-        document.createElement('div');
-
-      div.textContent =
-        value ?? '';
-
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str ?? '';
       return div.innerHTML;
-
     }
-
-
-    // ==========================================================
-    // JAVASCRIPT STRING ESCAPING
-    // ==========================================================
-
-    function escapeJs(value) {
-
-      return String(value ?? '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'");
-
-    }
-
   </script>
-
 </body>
 </html>
