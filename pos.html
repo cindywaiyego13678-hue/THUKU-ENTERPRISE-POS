@@ -27,7 +27,46 @@
     #product-list .pos-table th:nth-child(5), #product-list .pos-table td:nth-child(5) { min-width:90px; padding-left:20px; padding-right:22px; white-space:nowrap; }
     .pos-table tr.prow:hover { background:#f3f7fb; }
     .pos-table tr.out { opacity:0.45; cursor:not-allowed; }
-  </style>
+  
+/* Desktop till layout */
+body { background:#d9e8f2; font-family:Tahoma, "Segoe UI", sans-serif; }
+.topbar { background:#1596bd; padding-top:6px; padding-bottom:6px; }
+body .container { max-width:100%; padding:6px; }
+.nav-tabs { margin-bottom:6px; gap:2px; }
+.pos-grid { grid-template-columns:minmax(0,2.4fr) minmax(280px,1fr) !important; gap:6px; }
+.pos-grid .card { border:1px solid #7fa8bd; border-radius:0; padding:8px; box-shadow:none; background:#eef5f9; }
+.pos-grid .card:last-child { display:flex; flex-direction:column; }
+.pos-grid .card:last-child > div:has(#cart-total) { order:-1; border:1px solid #7fa8bd !important; background:#fff; padding:8px; margin:0 0 8px !important; }
+#cart-total { color:#d0021b; font-size:2.2rem; }
+div:has(> #cart-total) > span:first-child { align-self:center; }
+.card:last-child > div:first-child button, .card:last-child > p:not(.error-text) { display:none; }
+#product-list, #cart-items { background:#fff; border:1px solid #7fa8bd; }
+#product-list { max-height:28vh; }
+#cart-items { height:42vh; max-height:none; }
+.bar { background:#1596bd; color:#fff; font-weight:700; padding:4px 8px; margin-top:8px; }
+.pos-table th { background:#cfe3ee; border:1px solid #9bbdd0; }
+.pos-table td { border:1px solid #d3e2ea; padding:2px 6px; }
+.pos-grid input, .pos-grid select { border-radius:0; padding:5px 8px; }
+.pos-grid .field { margin:0 0 6px !important; }
+.keys { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; }
+.keys button, .dept-tab { border-radius:0; border:1px solid #0e6f8d; background:#49b3d3; color:#04222c; font-weight:700; }
+.keys #checkout-btn { grid-column:1 / -1; background:#1e8e3e; color:#fff; padding:14px; font-size:1.05rem; }
+@media (max-width:900px) { .pos-grid { grid-template-columns:1fr !important; } #cart-items { height:auto; max-height:40vh; } }
+
+/* Till strip along the bottom */
+.pos-grid { grid-template-columns:1fr !important; }
+.pos-grid .card:last-child { display:grid; grid-template-columns:1fr 1.3fr 1.2fr; gap:0 12px; align-items:start; grid-auto-flow:row dense; }
+.pos-grid .card:last-child > * { grid-column:2; min-width:0; }
+.card:last-child > .field:has(#payment-method) { grid-column:1; grid-row:1 / span 5; }
+#payment-method { height:auto; }
+.pos-grid .card:last-child > div:has(#cart-total) { grid-column:3; grid-row:1; order:0; }
+.card:last-child > #cash-box, .card:last-child > .keys, .card:last-child > #cart-count, .card:last-child > .error-text { grid-column:3; }
+.card:last-child > div:last-child { grid-column:1 / -1; }
+#cart-count { font-weight:700; }
+#product-list { max-height:22vh; }
+#cart-items { height:36vh; }
+@media (max-width:900px) { .pos-grid .card:last-child { display:flex; flex-direction:column; align-items:stretch; } #cart-items { height:auto; } }
+</style>
 </head>
 
 <body>
@@ -159,6 +198,8 @@
 
         <!-- PRODUCT LIST -->
         <div id="product-list"></div>
+      <div class="bar">Current sale</div>
+      <div id="cart-items"></div>
 
       </div>
 
@@ -187,7 +228,7 @@
 
 
         <!-- CART -->
-        <div id="cart-items"></div>
+        
 
 
         <p style="font-size:0.75rem; color:var(--muted); margin-top:6px;">
@@ -282,10 +323,10 @@
             Payment method
           </label>
 
-          <select id="payment-method">
+          <select id="payment-method" size="4">
             <!-- Hidden until the shop has its own Till/Paybill (STK prompt needs it):
             <option value="paybill_stk">M-Pesa — send prompt to customer</option> -->
-            <option value="paybill_code">M-Pesa (manual code)</option>
+            <option value="paybill_code">M-Pesa Paybill (enter code)</option>
             <option value="pochi_code">Pochi la Biashara (enter code)</option>
             <option value="cash">Cash</option>
             <option value="card">Card</option>
@@ -304,14 +345,13 @@
 
 
         <!-- CHECKOUT -->
-        <button
-          type="button"
-          id="checkout-btn"
-          style="width:100%;"
-          onclick="checkout()"
-        >
-          Complete Sale
-        </button>
+        <div id="cart-count"></div>
+      <div class="keys">
+        <button type="button" id="checkout-btn" onclick="checkout()">POST [F10]</button>
+        <button type="button" onclick="holdSale()">Hold [F7]</button>
+        <button type="button" onclick="if (cart.length && confirm('Clear this sale?')) clearCurrentSale()">Cancel [F5]</button>
+        <button type="button" onclick="reprint()">Reprint [F6]</button>
+      </div>
 
 
         <p class="error-text" id="checkout-error" style="display:none;"></p>
@@ -1213,7 +1253,7 @@
 
         el.innerHTML = `
           <table class="pos-table">
-            <thead><tr><th>#</th><th>Particulars</th><th>Qty</th><th class="num">@</th><th class="num">Disc</th><th class="num">Markup</th><th class="num">Total</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>Particulars</th><th>Department</th><th>Qty</th><th class="num">@</th><th class="num">Disc</th><th class="num">Markup</th><th class="num">Total</th><th></th></tr></thead>
             <tbody>
             ${cart.map((item, i) => {
               const price = itemPrice(item);
@@ -1225,6 +1265,7 @@
               return `<tr>
                 <td>${i + 1}</td>
                 <td><strong>${escapeHtml(item.product.name)}</strong>${changed ? `<div style="font-size:0.7rem;color:#b36b00;">list ${listPrice.toLocaleString()} · ${tag}</div>` : ''}</td>
+                <td>${escapeHtml(item.product.department || '')}</td>
                 <td style="white-space:nowrap;">
                   <button type="button" class="secondary" style="padding:1px 7px;" onclick="changeQuantity(${i}, -1)">−</button>
                   <span style="display:inline-block;min-width:22px;text-align:center;">${item.quantity}</span>
@@ -1284,6 +1325,9 @@
 
       document.getElementById('cart-total').textContent =
         `Ksh ${total.toLocaleString()}`;
+
+      document.getElementById('cart-count').textContent =
+        'Cart items: ' + cart.length;
 
       updateChange(total);
     }
@@ -2597,17 +2641,23 @@
     document.getElementById('payment-method').addEventListener('change', updateTotals);
     updateTotals();
 
+    function reprint() {
+      if (lastReceiptData) showReceipt(lastReceiptData);
+      else alert('No receipt to reprint yet.');
+    }
+
     /* KEYBOARD SHORTCUTS: F2 search, F3 complete sale, F4 cash received,
        F5 clear sale, F7 hold sale, Esc close receipt */
     document.addEventListener('keydown', (e) => {
-      const map = { F2: 1, F3: 1, F4: 1, F5: 1, F7: 1, Escape: 1 };
+      const map = { F2: 1, F3: 1, F4: 1, F10: 1, F5: 1, F6: 1, F7: 1, Escape: 1 };
       if (!map[e.key]) return;
       e.preventDefault();
       if (e.key === 'Escape') { closeReceipt(); return; }
       if (e.key === 'F2') { document.getElementById('product-search').focus(); return; }
       if (e.key === 'F4') { document.getElementById('cash-received').focus(); return; }
-      if (e.key === 'F3') { document.getElementById('checkout-btn').click(); return; }
+      if (e.key === 'F3' || e.key === 'F10') { document.getElementById('checkout-btn').click(); return; }
       if (e.key === 'F5') { if (cart.length && confirm('Clear this sale?')) clearCurrentSale(); return; }
+      if (e.key === 'F6') { reprint(); return; }
       if (e.key === 'F7') { holdSale(); }
     });
   </script>
