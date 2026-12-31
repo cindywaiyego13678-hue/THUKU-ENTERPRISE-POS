@@ -91,6 +91,22 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
   .keys #checkout-btn { padding:8px; }
   .card:last-child > div:last-child { max-height:70px; overflow:auto; margin-top:4px !important; padding-top:4px !important; }
 }
+
+/* Side by side: products left, current sale right */
+@media (min-width:901px) {
+  body .container { max-width:1200px; margin:0 auto; }
+  .pos-grid .card:first-child { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto auto auto minmax(0,1fr); gap:4px 10px; }
+  .pos-grid .card:first-child > * { grid-column:1; min-width:0; margin:0; }
+  #low-stock-banner { grid-column:1 / -1 !important; grid-row:1; max-height:34px; overflow:auto; padding:4px 10px !important; margin:0 !important; font-size:0.75rem !important; }
+  #low-stock-banner * { display:inline-block; margin:0 6px 0 0 !important; }
+  #dept-tabs { grid-row:2; }
+  .pos-grid .card:first-child > .field { grid-row:3; }
+  .pos-grid .card:first-child #product-list { grid-row:4; }
+  .pos-grid .card:first-child > .bar { grid-column:2; grid-row:2; }
+  .pos-grid .card:first-child #cart-items { grid-column:2; grid-row:3 / span 2; }
+  #product-list .pos-table th:first-child, #product-list .pos-table td:first-child { display:none; }
+  #product-list .pos-table th, #product-list .pos-table td { min-width:0 !important; padding:3px 6px !important; }
+}
 </style>
 </head>
 
@@ -100,7 +116,7 @@ div:has(> #cart-total) > span:first-child { align-self:center; }
        TOP BAR
   ============================================================ -->
   <div class="topbar">
-    <h1>🛒 Point of Sale <small>(new layout 2)</small></h1>
+    <h1>🛒 Point of Sale <small>(new layout 3)</small></h1>
 
     <div style="display:flex;align-items:center;gap:12px;">
       <span id="sync-badge"></span>
