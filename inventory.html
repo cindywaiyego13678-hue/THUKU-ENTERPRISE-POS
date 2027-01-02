@@ -1,26 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Owner Dashboard — Thuku Enterprise</title>
-
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0f2137">
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    body .container { max-width: 1400px; }
-    .card { padding: 22px; }
-    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-    .stat-card { padding: 20px; }
-    .card table th { padding: 10px 14px; white-space: nowrap; }
-    .card table td { padding: 10px 14px; vertical-align: middle; }
-    #low-stock-list > div, #recent-sales > div { padding-left: 4px; padding-right: 4px; }
-    .dash-cols { gap: 20px; }
-    @media (max-width: 900px) { .dash-cols { grid-template-columns: 1fr !important; } }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory — Thuku Enterprise</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f2137">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+    body .container { max-width: 1600px; }
+    #products-table { max-height:72vh; overflow:auto; }
+    #products-table table { font-size:0.88rem; min-width:1050px; }
+    #products-table th { position:sticky; top:0; z-index:1; background:#eef2f6; padding:9px 12px; white-space:nowrap; }
+    #products-table td { padding:8px 12px; vertical-align:middle; }
+    #products-table th:nth-child(8), #products-table td:nth-child(8) { min-width:90px; text-align:center; }
+    #products-table th:nth-child(5), #products-table td:nth-child(5),
+    #products-table th:nth-child(6), #products-table td:nth-child(6),
+    #products-table th:nth-child(7), #products-table td:nth-child(7) { white-space:nowrap; }
+    #products-table td:last-child { white-space:nowrap; }
+    #products-table button { padding:5px 10px !important; }
   </style>
 <style>
 /* Same look as the POS screen */
@@ -48,1440 +47,744 @@ button, .btn { border-radius:0; font-weight:700; }
 .topbar h1::before, .login-box h1::before, .login-card h1::before { content:""; display:inline-block; width:40px; height:40px; margin-right:8px; vertical-align:middle; border:1px solid #fff; border-radius:8px; background:url(thuku-enterprise-192.png) center/cover; }
 </style>
 </head>
-
 <body>
-
   <div class="topbar">
-
-    <h1>Owner Dashboard</h1>
-
+    <h1>Inventory</h1>
     <div style="display:flex; align-items:center; gap:12px;">
-
       <span class="role-tag" id="staff-name">...</span>
-
-      <button
-        class="secondary"
-        onclick="logout()"
-        style="color:#fff; border-color:#3a5169;">
-        Logout
-      </button>
-
+      <button class="secondary" onclick="logout()" style="color:#fff; border-color:#3a5169;">Logout</button>
     </div>
-
   </div>
-
 
   <div class="container">
-
     <div class="nav-tabs" id="nav-tabs"></div>
 
-
-    <!-- =======================================================
-         STATISTICS
-    ======================================================== -->
-
-    <div class="grid grid-4" style="margin-bottom:20px;">
-
-      <div class="stat-card">
-        <div class="label">Today's Revenue</div>
-        <div class="value good" id="stat-today-revenue">—</div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">Add New Product</h3>
+        <button onclick="toggleAddForm()" id="toggle-add-btn">+ New Product</button>
       </div>
-
-      <div class="stat-card">
-        <div class="label">Today's Sales</div>
-        <div class="value" id="stat-today-count">—</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="label">This Week</div>
-        <div class="value" id="stat-week-revenue">—</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="label">Low Stock Items</div>
-        <div class="value alert" id="stat-low-stock">—</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="label">Today's Gross Profit</div>
-        <div class="value good" id="stat-today-profit">—</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="label">Today's Losses</div>
-        <div class="value alert" id="stat-today-losses">—</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="label">Today by Payment</div>
-        <div id="stat-today-pay" style="white-space:pre-line;">—</div>
-      </div>
-
-    </div>
-
-
-    <!-- =======================================================
-         RECENT SALES + LOW STOCK
-    ======================================================== -->
-
-    <div class="grid dash-cols" style="grid-template-columns:1.2fr 1fr;">
-
-      <div class="card">
-
-        <h3 style="margin-top:0;">
-          Recent Sales
-        </h3>
-
-        <div
-          id="recent-sales"
-          style="max-height:400px; overflow-y:auto;">
+      <div id="add-product-form" style="display:none; margin-top:14px;">
+        <div class="grid grid-2">
+          <div class="field">
+            <label>Department</label>
+            <select id="np-department">
+              <option value="Household Items">Household Items</option>
+              <option value="Clothes & Shoes">Clothes &amp; Shoes</option>
+            </select>
+          </div>
+          <div class="field"><label>Type</label><input id="np-type" list="type-options" placeholder="e.g. Cookware, Dresses, Sneakers"></div>
+          <div class="field"><label>Name</label><input id="np-name" list="name-options" placeholder="e.g. Non-stick Frying Pan 28cm"></div>
+          <datalist id="type-options"></datalist>
+          <datalist id="name-options"></datalist>
+          <div class="field"><label>Stock Number (quantity)</label><input id="np-stock" type="number" min="0" placeholder="e.g. 10"></div>
+          <div class="field"><label>Buying Price (Ksh)</label><input id="np-cost" type="number" placeholder="e.g. 1200"></div>
+          <div class="field"><label>Selling Price (Ksh)</label><input id="np-price" type="number" placeholder="e.g. 1800"></div>
         </div>
-
+        <div class="field">
+          <label>Barcode (optional)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="np-barcode" placeholder="Scan or type the barcode" autocomplete="off" style="flex:1; min-width:0;">
+            <button type="button" class="secondary" onclick="scanInto('np-barcode')" style="white-space:nowrap;">📷 Scan</button>
+            <button type="button" class="secondary" onclick="generateBarcode('np-barcode')" style="white-space:nowrap;">Generate</button>
+          </div>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">Scan the code printed on the product. No barcode on it? Press Generate to make a shop code.</div>
+        </div>
+        <div class="field">
+          <label>Photo (optional)</label>
+          <input id="np-photo" type="file" accept="image/*">
+        </div>
+        <button onclick="addProduct()" id="save-product-btn">Save Product</button>
+        <p class="error-text" id="add-product-error" style="display:none;"></p>
       </div>
-
-
-      <div class="card">
-
-        <h3 style="margin-top:0;">
-          ⚠️ Low Stock
-        </h3>
-
-        <div id="low-stock-list"></div>
-
-      </div>
-
     </div>
-
-
-    <!-- =======================================================
-         INCOMING TRANSFERS
-    ======================================================== -->
 
     <div class="card">
-
-      <h3 style="margin-top:0;">
-        🚚 Incoming Transfers from Store
-      </h3>
-
-      <div id="incoming-transfers-list"></div>
-
+      <h3 style="margin-top:0;">Products & Stock</h3>
+      <div class="field">
+        <button type="button" onclick="openReceiveCamera()" style="width:100%;">📦 Scan to receive stock</button>
+        <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">Scan an item: known products open Restock, new barcodes open the New Product form. A USB/Bluetooth scanner works the same — just scan while nothing is selected.</div>
+      </div>
+      <div class="field">
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="inv-search" placeholder="Search products, or scan a barcode..." style="flex:1; min-width:0;">
+          <button type="button" class="secondary" onclick="scanInto('inv-search')" style="white-space:nowrap;">📷 Scan</button>
+        </div>
+      </div>
+      <div id="products-table"></div>
     </div>
-
-
-    <!-- =======================================================
-         TOP SELLERS
-    ======================================================== -->
-
-    <div class="card">
-
-      <h3 style="margin-top:0;">
-        🏆 Top Sellers (Last 30 Days)
-      </h3>
-
-      <div id="top-sellers"></div>
-
-    </div>
-
   </div>
 
+  <!-- Edit product modal -->
+  <div id="edit-product-panel" class="card" style="display:none; position:fixed; top:5%; left:50%; transform:translateX(-50%); width:90%; max-width:500px; z-index:50; max-height:85vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">Edit Product</h3>
+      <button class="secondary" onclick="closeEditPanel()">Close</button>
+    </div>
+    <div class="field" style="margin-top:14px;">
+      <label>Department</label>
+      <select id="ep-department">
+        <option value="Household Items">Household Items</option>
+        <option value="Clothes & Shoes">Clothes &amp; Shoes</option>
+      </select>
+    </div>
+    <div class="field"><label>Name</label><input id="ep-name" list="name-options"></div>
+    <div class="field"><label>Type</label><input id="ep-type" list="type-options"></div>
+    <div class="field"><label>Stock Number (quantity)</label><input id="ep-stock" type="number" min="0"></div>
+    <div class="field"><label>Buying Price (Ksh)</label><input id="ep-cost" type="number"></div>
+    <div class="field"><label>Selling Price (Ksh)</label><input id="ep-price" type="number"></div>
+    <div class="field">
+      <label>Barcode (optional)</label>
+      <div style="display:flex; gap:8px;">
+        <input id="ep-barcode" placeholder="Scan or type the barcode" autocomplete="off" style="flex:1; min-width:0;">
+        <button type="button" class="secondary" onclick="scanInto('ep-barcode')" style="white-space:nowrap;">📷 Scan</button>
+        <button type="button" class="secondary" onclick="generateBarcode('ep-barcode')" style="white-space:nowrap;">Generate</button>
+      </div>
+      <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">Scan the code printed on the product. No barcode on it? Press Generate to make a shop code.</div>
+    </div>
+    <div class="field">
+      <label>Current photo</label>
+      <div id="ep-current-photo" style="margin-bottom:8px;"></div>
+      <label>Replace photo (optional)</label>
+      <input id="ep-photo" type="file" accept="image/*">
+    </div>
+    <button onclick="saveProductEdit()" id="save-edit-btn">Save Changes</button>
+    <p class="error-text" id="edit-product-error" style="display:none;"></p>
+  </div>
+  <div id="edit-panel-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:40;" onclick="closeEditPanel()"></div>
 
-  <!-- =========================================================
-       SCRIPTS
-  ========================================================== -->
+  <!-- Restock modal -->
+  <div id="restock-panel" class="card" style="display:none; position:fixed; top:10%; left:50%; transform:translateX(-50%); width:90%; max-width:420px; z-index:50; max-height:85vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">Restock: <span id="rs-name"></span></h3>
+      <button class="secondary" onclick="closeRestockPanel()">Close</button>
+    </div>
+    <div class="field" style="margin-top:14px;">
+      <label>Current Stock</label>
+      <input id="rs-current" disabled>
+    </div>
+    <div class="field">
+      <label>Add Quantity</label>
+      <input id="rs-qty" type="number" min="1" placeholder="Enter units to add" autofocus>
+    </div>
+    <button onclick="restock()" id="restock-confirm-btn">Confirm Restock</button>
+    <p class="error-text" id="restock-error" style="display:none;"></p>
+  </div>
+  <div id="restock-panel-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:40;" onclick="closeRestockPanel()"></div>
 
-  <script src="js/offline-cache.js"></script>
-  <script src="js/supabase-config.js"></script>
+  <!-- To Lorry modal -->
+  <div id="lorry-panel" class="card" style="display:none; position:fixed; top:10%; left:50%; transform:translateX(-50%); width:90%; max-width:420px; z-index:50; max-height:85vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">To Lorry: <span id="lt-name"></span></h3>
+      <button class="secondary" onclick="closeLorryPanel()">Close</button>
+    </div>
+    <div class="field" style="margin-top:14px;">
+      <label>In Shop</label>
+      <input id="lt-current" disabled>
+    </div>
+    <div class="field">
+      <label>Send it as which Store product? (the Store price is used)</label>
+      <select id="lt-store-product"><option value="">— choose —</option></select>
+    </div>
+    <div class="field">
+      <label>Quantity to send to lorry</label>
+      <input id="lt-qty" type="number" min="1" step="any" placeholder="Enter units to send">
+    </div>
+    <button onclick="sendToLorry()" id="lt-confirm-btn">Send to Lorry</button>
+    <p class="error-text" id="lt-error" style="display:none;"></p>
+  </div>
+  <div id="lorry-panel-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:40;" onclick="closeLorryPanel()"></div>
 
   <script>
+const CACHE_PREFIX = 'appliance_pos_cache_';
 
-    // ==========================================================
-    // FIXED LOW STOCK THRESHOLD
-    //
-    // EVERY product with stock 5 or below is LOW STOCK.
-    // reorder_level is NOT used.
-    // ==========================================================
+function cacheSet(key, data) {
+    try {
+        localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({
+            data,
+            cachedAt: new Date().toISOString()
+        }));
+    } catch (e) {
+        console.warn(e);
+    }
+}
 
-    const LOW_STOCK_THRESHOLD = 5;
+function cacheGet(key) {
+    try {
+        const raw = localStorage.getItem(CACHE_PREFIX + key);
+        if (!raw) return null;
+        return JSON.parse(raw);
+    } catch (e) {
+        return null;
+    }
+}
 
+function showOfflineBanner(cachedAt) {}
 
-    // ==========================================================
-    // CURRENT STAFF
-    // ==========================================================
+function hideOfflineBanner() {}
+</script>
 
+<script src="js/supabase-config.js"></script>
+<script src="js/scanner.js"></script>
+
+<script>
     let currentStaff = null;
+    let allProducts = [];
 
-
-    // ==========================================================
-    // INITIALIZE DASHBOARD
-    // ==========================================================
-
-    (async function initDashboard() {
-
-      try {
-
-        currentStaff =
-          await requireAuth(['admin', 'owner']);
-
-        if (!currentStaff) return;
-
-
-        document.getElementById(
-          'staff-name'
-        ).textContent =
-          `${currentStaff.full_name} (${currentStaff.role})`;
-
-
-        renderNav(currentStaff.role);
-
-
-        await Promise.all([
-          loadStats(),
-          loadRecentSales(),
-          loadLowStock(),
-          loadTopSellers(),
-          loadIncomingTransfers()
-        ]);
-
-
-      } catch (error) {
-
-        console.error(
-          'Dashboard initialization error:',
-          error
-        );
-
-      }
-
+    (async () => {
+      currentStaff = await requireAuth(['admin']);
+      if (!currentStaff) return;
+      document.getElementById('staff-name').textContent = `${currentStaff.full_name} (${currentStaff.role})`;
+      renderNav();
+      await loadProducts();
     })();
+function renderNav() {
+    document.getElementById('nav-tabs').innerHTML = `
+        <a href="pos.html">POS</a>
+        <a href="inventory.html" class="active">Inventory</a>
+<a href="dashboard.html">Dashboard</a>
+        <a href="staff.html">Staff</a>
+        <a href="reports.html">Reports</a>
+    `;
+}
 
-
-    // ==========================================================
-    // AUTO REFRESH EVERY 60 SECONDS
-    // ==========================================================
-
-    setInterval(async () => {
-
-      try {
-
-        await Promise.all([
-          loadStats(),
-          loadRecentSales(),
-          loadLowStock()
-        ]);
-
-      } catch (error) {
-
-        console.error(
-          'Dashboard refresh error:',
-          error
-        );
-
-      }
-
-    }, 60000);
-
-
-    // ==========================================================
-    // NAVIGATION
-    // ==========================================================
-
-    function renderNav(role) {
-
-      const tabs = [
-        {
-          href: 'pos.html',
-          label: 'POS'
+    // ---------- barcode helpers ----------
+    function scanInto(inputId) {
+      Scanner.openCamera({
+        title: 'Scan barcode',
+        continuous: false,
+        onCode: (code) => {
+          const el = document.getElementById(inputId);
+          el.value = code;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          return true;
         }
-      ];
-
-
-      if (role === 'admin') {
-
-        tabs.push({
-          href: 'inventory.html',
-          label: 'Inventory'
-        });
-
-      }
-
-
-      tabs.push({
-        href: 'dashboard.html',
-        label: 'Dashboard'
       });
-
-
-      if (role === 'admin') {
-
-        tabs.push({
-          href: 'staff.html',
-          label: 'Staff'
-        });
-
-      }
-
-
-      tabs.push({
-        href: 'reports.html',
-        label: 'Reports'
-      });
-
-
-      document.getElementById(
-        'nav-tabs'
-      ).innerHTML =
-
-        tabs.map(tab => {
-
-          const active =
-            tab.href === 'dashboard.html'
-              ? 'active'
-              : '';
-
-
-          return `
-            <a
-              href="${escapeHtml(tab.href)}"
-              class="${active}">
-              ${escapeHtml(tab.label)}
-            </a>
-          `;
-
-        }).join('');
-
     }
 
-
-    // ==========================================================
-    // LOW STOCK CHECK
-    //
-    // THIS IS THE ONLY RULE:
-    //
-    // 0 - 5  = LOW STOCK
-    // 6+     = HEALTHY
-    //
-    // reorder_level is intentionally ignored.
-    // ==========================================================
-
-    function isLowStock(product) {
-
-      const stock =
-        Number(product.stock_quantity ?? 0);
-
-
-      return stock <= LOW_STOCK_THRESHOLD;
-
+    function generateBarcode(inputId) {
+      const el = document.getElementById(inputId);
+      if (el.value.trim() && !confirm('Replace the existing barcode with a new shop code?')) return;
+      el.value = Scanner.generateCode();
     }
 
-
-    // ==========================================================
-    // DATE HELPERS
-    // ==========================================================
-
-    function startOfDayISO() {
-
-      const date = new Date();
-
-      date.setHours(0, 0, 0, 0);
-
-      return date.toISOString();
-
-    }
-
-
-    function startOfWeekISO() {
-
-      const date = new Date();
-
-      const day = date.getDay();
-
-      const diff =
-        date.getDate() -
-        day +
-        (day === 0 ? -6 : 1);
-
-
-      date.setDate(diff);
-
-      date.setHours(0, 0, 0, 0);
-
-      return date.toISOString();
-
-    }
-
-
-    // ==========================================================
-    // LOAD DASHBOARD STATISTICS
-    // ==========================================================
-
-    async function loadStats() {
-
-      const todayStart =
-        startOfDayISO();
-
-      const weekStart =
-        startOfWeekISO();
-
-
-      // --------------------------------------------------------
-      // TODAY'S SALES
-      // --------------------------------------------------------
-
-      const {
-        data: todaySales,
-        error: todaySalesError
-      } = await supabaseClient
-        .from('sales')
-        .select('total_amount, payment_method')
-        .eq('status', 'completed')
-        .gte('created_at', todayStart);
-
-
-      if (todaySalesError) {
-
-        console.error(
-          'Today sales error:',
-          todaySalesError
-        );
-
-      }
-
-
-      // --------------------------------------------------------
-      // THIS WEEK'S SALES
-      // --------------------------------------------------------
-
-      const {
-        data: weekSales,
-        error: weekSalesError
-      } = await supabaseClient
-        .from('sales')
-        .select('total_amount')
-        .eq('status', 'completed')
-        .gte('created_at', weekStart);
-
-
-      if (weekSalesError) {
-
-        console.error(
-          'Weekly sales error:',
-          weekSalesError
-        );
-
-      }
-
-
-      // --------------------------------------------------------
-      // PRODUCTS
-      //
-      // IMPORTANT:
-      // Only stock_quantity is needed for low-stock detection.
-      // reorder_level is deliberately NOT selected or used.
-      // --------------------------------------------------------
-
-      const {
-        data: products,
-        error: productsError
-      } = await supabaseClient
-        .from('products')
-        .select(`
-          id,
-          name,
-          stock_quantity
-        `)
-        .eq('is_active', true);
-
-
-      if (productsError) {
-
-        console.error(
-          'Products error:',
-          productsError
-        );
-
-      }
-
-
-      // --------------------------------------------------------
-      // TODAY'S SALE ITEMS
-      // --------------------------------------------------------
-
-      const {
-        data: todayItems,
-        error: todayItemsError
-      } = await supabaseClient
-        .from('sale_items')
-        .select(`
-          quantity,
-          unit_price,
-          products(cost),
-          sales!inner(
-            created_at,
-            status
-          )
-        `)
-        .gte(
-          'sales.created_at',
-          todayStart
-        )
-        .eq(
-          'sales.status',
-          'completed'
-        );
-
-
-      if (todayItemsError) {
-
-        console.error(
-          'Today items error:',
-          todayItemsError
-        );
-
-      }
-
-
-      // --------------------------------------------------------
-      // TODAY'S LOSSES
-      // --------------------------------------------------------
-
-      const {
-        data: todayLosses,
-        error: lossesError
-      } = await supabaseClient
-        .from('stock_losses')
-        .select('cost_value')
-        .gte(
-          'created_at',
-          todayStart
-        );
-
-
-      if (lossesError) {
-
-        console.error(
-          'Losses error:',
-          lossesError
-        );
-
-      }
-
-
-      // ========================================================
-      // REVENUE
-      // ========================================================
-
-      const todayRevenue =
-        (todaySales || []).reduce(
-          (sum, sale) =>
-            sum +
-            Number(
-              sale.total_amount || 0
-            ),
-          0
-        );
-
-
-      const paid = {};
-      (todaySales || []).forEach(sale => {
-        const key = sale.payment_method || 'other';
-        paid[key] = (paid[key] || 0) + Number(sale.total_amount || 0);
-      });
-      const payNames = { cash: 'Cash', paybill: 'Paybill', pochi: 'Pochi', card: 'Card', mpesa: 'M-Pesa' };
-      document.getElementById('stat-today-pay').textContent =
-        todaySalesError ? 'Could not load' :
-        Object.entries(paid)
-          .map(([key, sum]) => `${payNames[key] || key}: Ksh ${sum.toLocaleString()}`)
-          .join('\n') || 'No sales yet';
-
-      const weekRevenue =
-        (weekSales || []).reduce(
-          (sum, sale) =>
-            sum +
-            Number(
-              sale.total_amount || 0
-            ),
-          0
-        );
-
-
-      // ========================================================
-      // LOW STOCK
-      //
-      // EXACT RULE:
-      // stock_quantity <= 5
-      // ========================================================
-
-      const lowStockProducts =
-        (products || []).filter(
-          product => isLowStock(product)
-        );
-
-
-      const lowStockCount =
-        lowStockProducts.length;
-
-
-      // ========================================================
-      // GROSS PROFIT
-      // ========================================================
-
-      const todayProfit =
-        (todayItems || []).reduce(
-          (sum, item) => {
-
-            const sellingPrice =
-              Number(
-                item.unit_price || 0
-              );
-
-
-            const cost =
-              Number(
-                item.products?.cost || 0
-              );
-
-
-            const quantity =
-              Number(
-                item.quantity || 1
-              );
-
-
-            return sum +
-              (
-                (sellingPrice - cost) *
-                quantity
-              );
-
-          },
-          0
-        );
-
-
-      // ========================================================
-      // LOSSES
-      // ========================================================
-
-      const todayLossValue =
-        (todayLosses || []).reduce(
-          (sum, loss) =>
-            sum +
-            Number(
-              loss.cost_value || 0
-            ),
-          0
-        );
-
-
-      // ========================================================
-      // UPDATE STAT CARDS
-      // ========================================================
-
-      document.getElementById(
-        'stat-today-revenue'
-      ).textContent =
-        `Ksh ${formatNumber(todayRevenue)}`;
-
-
-      document.getElementById(
-        'stat-today-count'
-      ).textContent =
-        (todaySales || []).length;
-
-
-      document.getElementById(
-        'stat-week-revenue'
-      ).textContent =
-        `Ksh ${formatNumber(weekRevenue)}`;
-
-
-      document.getElementById(
-        'stat-low-stock'
-      ).textContent =
-        lowStockCount;
-
-
-      document.getElementById(
-        'stat-today-profit'
-      ).textContent =
-        `Ksh ${formatNumber(
-          Math.round(todayProfit)
-        )}`;
-
-
-      document.getElementById(
-        'stat-today-losses'
-      ).textContent =
-        `Ksh ${formatNumber(
-          Math.round(todayLossValue)
-        )}`;
-
-    }
-
-
-    // ==========================================================
-    // RECENT SALES
-    // ==========================================================
-
-    async function loadRecentSales() {
-
-      const {
-        data,
-        error
-      } = await supabaseClient
-        .from('sales')
-        .select(`
-          *,
-          staff(full_name),
-          sale_items(
-            *,
-            products(name)
-          )
-        `)
-        .order('created_at', {
-          ascending: false
-        })
-        .limit(15);
-
-
-      const element =
-        document.getElementById(
-          'recent-sales'
-        );
-
-
-      if (error) {
-
-        console.error(
-          'Recent sales error:',
-          error
-        );
-
-        element.innerHTML =
-          '<div class="empty-state">Unable to load sales.</div>';
-
-        return;
-
-      }
-
-
-      if (!data || !data.length) {
-
-        element.innerHTML =
-          '<div class="empty-state">No sales yet.</div>';
-
-        return;
-
-      }
-
-
-      element.innerHTML =
-        data.map(sale => {
-
-          const items =
-            (sale.sale_items || [])
-              .map(item => {
-
-                const name =
-                  item.products?.name ||
-                  'Unknown product';
-
-
-                const quantity =
-                  Number(
-                    item.quantity || 1
-                  );
-
-
-                return quantity > 1
-                  ? `${name} x${quantity}`
-                  : name;
-
-              })
-              .join(', ');
-
-
-          const time =
-            new Date(
-              sale.created_at
-            ).toLocaleString(
-              'en-KE',
-              {
-                dateStyle: 'medium',
-                timeStyle: 'short'
-              }
-            );
-
-
-          return `
-            <div
-              style="
-                padding:8px 0;
-                border-bottom:1px solid var(--border);
-              "
-            >
-
-              <div
-                style="
-                  display:flex;
-                  justify-content:space-between;
-                "
-              >
-
-                <strong>
-                  Ksh ${formatNumber(
-                    Number(
-                      sale.total_amount || 0
-                    )
-                  )}
-                </strong>
-
-                <span class="badge in_stock">
-                  ${escapeHtml(
-                    sale.payment_method || '—'
-                  )}
-                </span>
-
-              </div>
-
-
-              <div
-                style="
-                  font-size:0.8rem;
-                  color:var(--muted);
-                "
-              >
-                ${escapeHtml(items)}
-              </div>
-
-
-              <div
-                style="
-                  font-size:0.75rem;
-                  color:var(--muted);
-                "
-              >
-                ${escapeHtml(time)}
-                ·
-                ${escapeHtml(
-                  sale.staff?.full_name ||
-                  'staff'
-                )}
-              </div>
-
-            </div>
-          `;
-
-        }).join('');
-
-    }
-
-
-    // ==========================================================
-    // LOW STOCK LIST
-    // ==========================================================
-
-    async function loadLowStock() {
-
-      const element =
-        document.getElementById(
-          'low-stock-list'
-        );
-
-
-      const {
-        data,
-        error
-      } = await supabaseClient
-        .from('products')
-        .select(`
-          id,
-          name,
-          stock_quantity
-        `)
-        .eq('is_active', true)
-        .order('stock_quantity', {
-          ascending: true
-        });
-
-
-      if (error) {
-
-        console.error(
-          'Low stock error:',
-          error
-        );
-
-        element.innerHTML =
-          '<div class="empty-state">Unable to load stock.</div>';
-
-        return;
-
-      }
-
-
-      // ========================================================
-      // EXACT LOW STOCK RULE
-      // stock <= 5
-      // ========================================================
-
-      const lowStock =
-        (data || []).filter(
-          product => isLowStock(product)
-        );
-
-
-      if (!lowStock.length) {
-
-        element.innerHTML =
-          '<div class="empty-state">All stock levels healthy.</div>';
-
-        return;
-
-      }
-
-
-      element.innerHTML =
-        lowStock.map(product => {
-
-          const stock =
-            Number(
-              product.stock_quantity ?? 0
-            );
-
-
-          let badgeText;
-
-
-          if (stock <= 0) {
-
-            badgeText =
-              'OUT OF STOCK';
-
-          } else {
-
-            badgeText =
-              `${stock} left`;
-
-          }
-
-
-          return `
-            <div
-              style="
-                display:flex;
-                justify-content:space-between;
-                align-items:center;
-                gap:10px;
-                padding:10px 0;
-                border-bottom:1px solid var(--border);
-                font-size:0.88rem;
-              "
-            >
-
-              <div>
-
-                <div>
-                  <strong>
-                    ${escapeHtml(
-                      product.name
-                    )}
-                  </strong>
-                </div>
-
-                <div
-                  style="
-                    font-size:0.72rem;
-                    color:var(--muted);
-                  "
-                >
-                  Low stock threshold: ${LOW_STOCK_THRESHOLD}
-                </div>
-
-              </div>
-
-
-              <span class="badge low">
-                ${badgeText}
-              </span>
-
-            </div>
-          `;
-
-        }).join('');
-
-    }
-
-
-    // ==========================================================
-    // TOP SELLERS
-    // ==========================================================
-
-    async function loadTopSellers() {
-
-      const thirtyDaysAgo =
-        new Date(
-          Date.now() -
-          30 * 24 * 60 * 60 * 1000
-        ).toISOString();
-
-
-      const {
-        data,
-        error
-      } = await supabaseClient
-        .from('sale_items')
-        .select(`
-          product_id,
-          unit_price,
-          quantity,
-          products(name),
-          sales!inner(
-            created_at,
-            status
-          )
-        `)
-        .gte(
-          'sales.created_at',
-          thirtyDaysAgo
-        )
-        .eq(
-          'sales.status',
-          'completed'
-        );
-
-
-      const element =
-        document.getElementById(
-          'top-sellers'
-        );
-
-
-      if (error) {
-
-        console.error(
-          'Top sellers error:',
-          error
-        );
-
-        element.innerHTML =
-          '<div class="empty-state">Unable to load top sellers.</div>';
-
-        return;
-
-      }
-
-
-      if (!data || !data.length) {
-
-        element.innerHTML =
-          '<div class="empty-state">No sales in the last 30 days.</div>';
-
-        return;
-
-      }
-
-
-      const tally = {};
-
-
-      data.forEach(item => {
-
-        const productId =
-          item.product_id;
-
-
-        const productName =
-          item.products?.name ||
-          'Unknown';
-
-
-        if (!tally[productId]) {
-
-          tally[productId] = {
-            name: productName,
-            count: 0,
-            revenue: 0
-          };
-
+    function barcodeErrorMessage(error) {
+      if (error.code === '23505' || /barcode/i.test(error.message || '')) {
+        if (/duplicate|unique|already exists/i.test(error.message || '')) {
+          return 'That barcode is already used by another product.';
         }
-
-
-        const quantity =
-          Number(
-            item.quantity || 1
-          );
-
-
-        const price =
-          Number(
-            item.unit_price || 0
-          );
-
-
-        tally[productId].count +=
-          quantity;
-
-
-        tally[productId].revenue +=
-          price * quantity;
-
-      });
-
-
-      const sorted =
-        Object.values(tally)
-          .sort(
-            (a, b) =>
-              b.count - a.count
-          )
-          .slice(0, 8);
-
-
-      element.innerHTML = `
-        <table>
-
-          <thead>
-
-            <tr>
-              <th>Product</th>
-              <th>Units Sold</th>
-              <th>Revenue</th>
-            </tr>
-
-          </thead>
-
-          <tbody>
-
-            ${sorted.map(item => `
-              <tr>
-
-                <td>
-                  ${escapeHtml(item.name)}
-                </td>
-
-                <td>
-                  ${item.count}
-                </td>
-
-                <td>
-                  Ksh ${formatNumber(
-                    item.revenue
-                  )}
-                </td>
-
-              </tr>
-            `).join('')}
-
-          </tbody>
-
-        </table>
-      `;
-
+        if (/column .*barcode/i.test(error.message || '')) {
+          return 'The database is missing the barcode column — run migration_barcode.sql in the Supabase SQL Editor first.';
+        }
+      }
+      return 'Error: ' + error.message;
     }
 
+    function toggleAddForm() {
+      const f = document.getElementById('add-product-form');
+      f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    }
 
-    // ==========================================================
-    // INCOMING TRANSFERS
-    // ==========================================================
+    // ---------- scan to receive stock ----------
+    let receiveViaCamera = false;   // true when the camera opened the current restock
 
-    async function loadIncomingTransfers() {
+    function panelIsOpen(id) {
+      return document.getElementById(id).style.display === 'block';
+    }
 
-      const {
-        data,
-        error
-      } = await supabaseClient
-        .from('incoming_transfers')
+    function handleReceiveScan(rawCode) {
+      const code = String(rawCode || '').trim();
+      if (!code) return false;
+
+      if (panelIsOpen('restock-panel') || panelIsOpen('edit-product-panel') || panelIsOpen('lorry-panel')) {
+        Scanner.beep(false);
+        Scanner.toast('Finish or close the open panel first', 'error');
+        return false;
+      }
+
+      const product = allProducts.find(
+        p => p.barcode && String(p.barcode).trim().toLowerCase() === code.toLowerCase()
+      );
+
+      if (product) {
+        // Known product -> restock panel, cursor in the quantity box
+        Scanner.beep(true);
+        openRestock(product.id);
+        setTimeout(() => document.getElementById('rs-qty').focus(), 50);
+        return true;
+      }
+
+      // Unknown barcode -> New Product form with the barcode filled in
+      Scanner.beep(true);
+      Scanner.toast('New barcode — fill in the product details');
+      if (!panelIsOpen('add-product-form')) toggleAddForm();
+      document.getElementById('np-barcode').value = code;
+      document.getElementById('add-product-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => document.getElementById('np-name').focus(), 50);
+      return true;
+    }
+
+    function openReceiveCamera() {
+      Scanner.openCamera({
+        title: 'Scan item to receive stock',
+        continuous: false,
+        onCode: (code) => {
+          const ok = handleReceiveScan(code);
+          if (ok) receiveViaCamera = true;
+          return ok;
+        }
+      });
+    }
+
+    // USB / Bluetooth scanners (page body or the search box focused)
+    Scanner.listenHardware(handleReceiveScan, { allowInputIds: ['inv-search'] });
+
+    // Enter in the quantity box confirms the restock (scan -> type qty -> Enter)
+    document.getElementById('rs-qty').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); restock(); }
+    });
+
+    // Enter in the lorry quantity box confirms the transfer
+    document.getElementById('lt-qty').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); sendToLorry(); }
+    });
+
+    async function addProduct() {
+      const errorEl = document.getElementById('add-product-error');
+      errorEl.style.display = 'none';
+
+      const name = document.getElementById('np-name').value.trim();
+      const department = document.getElementById('np-department').value;
+      const category = document.getElementById('np-type').value.trim();
+      const stock_quantity = parseInt(document.getElementById('np-stock').value, 10);
+      const cost = parseFloat(document.getElementById('np-cost').value);
+      const price = parseFloat(document.getElementById('np-price').value);
+      const photoFile = document.getElementById('np-photo').files[0];
+      const barcode = document.getElementById('np-barcode').value.trim() || null;
+
+      if (!name || isNaN(price)) {
+        errorEl.textContent = 'Name and selling price are required.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      const btn = document.getElementById('save-product-btn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      let photo_url = null;
+      if (photoFile) {
+        const fileName = `${Date.now()}_${photoFile.name.replace(/\s+/g, '_')}`;
+        const { error: uploadError } = await supabaseClient.storage
+          .from('product-photos').upload(fileName, photoFile);
+        if (uploadError) {
+          errorEl.textContent = 'Photo upload failed: ' + uploadError.message + ' (product not saved — check that the "product-photos" storage bucket exists)';
+          errorEl.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Save Product';
+          return;
+        }
+        const { data: urlData } = supabaseClient.storage.from('product-photos').getPublicUrl(fileName);
+        photo_url = urlData.publicUrl;
+      }
+
+      const { error } = await supabaseClient.from('products').insert({
+        name,
+        department,
+        category,
+        price,
+        cost: isNaN(cost) ? 0 : cost,
+        stock_quantity: isNaN(stock_quantity) ? 0 : stock_quantity,
+        reorder_level: 2,
+        is_active: true,
+        photo_url,
+        barcode
+      });
+
+      if (error) {
+        errorEl.textContent = barcodeErrorMessage(error);
+        errorEl.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Save Product';
+        return;
+      }
+
+      document.getElementById('np-name').value = '';
+      document.getElementById('np-type').value = '';
+      document.getElementById('np-stock').value = '';
+      document.getElementById('np-cost').value = '';
+      document.getElementById('np-price').value = '';
+      document.getElementById('np-photo').value = '';
+      document.getElementById('np-barcode').value = '';
+      btn.disabled = false;
+      btn.textContent = 'Save Product';
+      toggleAddForm();
+      await loadProducts();
+    }
+
+    async function loadProducts() {
+      if (!navigator.onLine) {
+        const cached = cacheGet('products_list_full');
+        if (cached) {
+          allProducts = cached.data;
+          showOfflineBanner(cached.cachedAt);
+          renderProducts(allProducts);
+          populateAutocompleteLists();
+        }
+        return;
+      }
+      const { data, error } = await supabaseClient
+        .from('products')
         .select('*')
-        .order('received_at', {
-          ascending: false
-        })
-        .limit(20);
-
-
-      const element =
-        document.getElementById(
-          'incoming-transfers-list'
-        );
-
-
+        .order('created_at', { ascending: false });
       if (error) {
-
-        console.error(
-          'Incoming transfers error:',
-          error
-        );
-
-        element.innerHTML =
-          '<div class="empty-state">Unable to load transfers.</div>';
-
+        console.error(error);
+        const cached = cacheGet('products_list_full');
+        if (cached) {
+          allProducts = cached.data;
+          showOfflineBanner(cached.cachedAt);
+          renderProducts(allProducts);
+          populateAutocompleteLists();
+        }
         return;
-
       }
+      hideOfflineBanner();
+      allProducts = data;
+      cacheSet('products_list_full', data);
+      renderProducts(allProducts);
+      populateAutocompleteLists();
+    }
 
-
-      if (!data || !data.length) {
-
-        element.innerHTML =
-          '<div class="empty-state">No transfers from the store yet.</div>';
-
-        return;
-
-      }
-
-
-      element.innerHTML = `
+    function renderProducts(products) {
+      const el = document.getElementById('products-table');
+      if (!products.length) { el.innerHTML = '<div class="empty-state">No products yet. Add one above.</div>'; return; }
+      el.innerHTML = `
         <table>
-
-          <thead>
-
-            <tr>
-              <th>Date</th>
-              <th>Sent By</th>
-              <th>Items</th>
-              <th>Value</th>
-              <th>Payment</th>
-              <th></th>
-            </tr>
-
-          </thead>
-
+          <thead><tr><th>Photo</th><th>Product</th><th>Dept</th><th>Type</th><th>Buying Price</th><th>Price</th><th>Profit/unit</th><th>Stock</th><th>Date Added</th><th></th></tr></thead>
           <tbody>
-
-            ${data.map(transfer => {
-
-              const date =
-                new Date(
-                  transfer.received_at
-                ).toLocaleString(
-                  'en-KE',
-                  {
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  }
-                );
-
-
-              const items =
-                Array.isArray(
-                  transfer.items
-                )
-                  ? transfer.items.map(item => {
-
-                      return `
-                        ${Number(
-                          item.quantity || 0
-                        )}
-                        ×
-                        ${escapeHtml(
-                          item.product_name ||
-                          'Unknown'
-                        )}
-                      `;
-
-                    }).join('<br>')
-
-                  : '—';
-
-
-              const paymentStatus =
-                transfer.payment_status ||
-                'unpaid';
-
-
-              const badgeClass =
-                paymentStatus === 'paid'
-                  ? 'in_stock'
-                  : 'low';
-
-
+            ${products.map(p => {
+              const low = p.stock_quantity <= (p.reorder_level ?? 2);
+              const dateAdded = p.created_at ? new Date(p.created_at).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+              const cost = Number(p.cost || 0);
+              const price = Number(p.price || 0);
+              const profitUnit = price - cost;
+              const photoCell = p.photo_url
+                ? `<img src="${escapeHtml(p.photo_url)}" style="width:36px; height:36px; object-fit:cover; border-radius:6px;">`
+                : `<div style="width:36px; height:36px; border-radius:6px; background:var(--bg); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:0.7rem;">—</div>`;
               return `
                 <tr>
-
-                  <td
-                    style="
-                      font-size:0.82rem;
-                      white-space:nowrap;
-                    "
-                  >
-                    ${escapeHtml(date)}
-                  </td>
-
-
-                  <td
-                    style="font-size:0.85rem;"
-                  >
-                    ${escapeHtml(
-                      transfer.sent_by ||
-                      '—'
-                    )}
-                  </td>
-
-
-                  <td
-                    style="font-size:0.82rem;"
-                  >
-                    ${items}
-                  </td>
-
-
+                  <td>${photoCell}</td>
+                  <td><strong>${escapeHtml(p.name)}</strong>${p.barcode ? `<div style="font-size:0.72rem; color:var(--muted);">▮ ${escapeHtml(p.barcode)}</div>` : ''}</td>
+                  <td style="font-size:0.78rem;">${escapeHtml(p.department || '—')}</td>
+                  <td>${escapeHtml(p.category || '—')}</td>
+                  <td>Ksh ${cost.toLocaleString()}</td>
+                  <td>Ksh ${price.toLocaleString()}</td>
+                  <td style="color:${profitUnit >= 0 ? '#065f46' : '#991b1b'}; font-weight:600;">Ksh ${profitUnit.toLocaleString()}</td>
+                  <td><span class="badge ${low ? 'low' : 'in_stock'}">${p.stock_quantity}</span></td>
+                  <td style="font-size:0.8rem; color:var(--muted);">${dateAdded}</td>
                   <td>
-                    Ksh ${formatNumber(
-                      Number(
-                        transfer.total_value ||
-                        0
-                      )
-                    )}
+                    <button class="secondary" style="padding:6px 10px; font-size:0.8rem;" onclick='editProduct(${JSON.stringify(p.id)})'>Edit</button>
+                    <button class="secondary" style="padding:6px 10px; font-size:0.8rem;" onclick='openRestock(${JSON.stringify(p.id)})'>Restock</button>
+                    ${isMattress(p) ? `<button class="secondary" style="padding:6px 10px; font-size:0.8rem;" onclick='openLorryTransfer(${JSON.stringify(p.id)})'>🚚 To Lorry</button>` : ''}
+                    <button class="danger" style="padding:6px 10px; font-size:0.8rem;" onclick='deleteProduct(${JSON.stringify(p.id)}, ${JSON.stringify(p.name)})'>Delete</button>
                   </td>
-
-
-                  <td>
-
-                    <span
-                      class="badge ${badgeClass}"
-                    >
-                      ${escapeHtml(
-                        paymentStatus
-                      )}
-                    </span>
-
-                  </td>
-
-
-                  <td>
-
-                    ${
-                      paymentStatus !== 'paid'
-                        ? `
-                          <button
-                            class="secondary"
-                            style="
-                              padding:5px 8px;
-                              font-size:0.78rem;
-                            "
-                            onclick="markTransferPaid('${escapeJs(
-                              transfer.id
-                            )}')"
-                          >
-                            Mark Paid
-                          </button>
-                        `
-                        : ''
-                    }
-
-                  </td>
-
-                </tr>
-              `;
-
+                </tr>`;
             }).join('')}
-
           </tbody>
-
-        </table>
-      `;
-
+        </table>`;
     }
 
+    document.getElementById('inv-search').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      renderProducts(allProducts.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q) ||
+        (p.barcode || '').toLowerCase().includes(q)
+      ));
+    });
 
-    // ==========================================================
-    // MARK TRANSFER AS PAID
-    // ==========================================================
+    let restockingProductId = null;
 
-    async function markTransferPaid(id) {
+    function openRestock(productId) {
+      const product = allProducts.find(p => p.id === productId);
+      if (!product) return;
+      receiveViaCamera = false;   // the camera flow sets this again right after opening
+      restockingProductId = productId;
 
-      if (
-        !confirm(
-          'Mark this transfer as fully paid?'
-        )
-      ) {
+      document.getElementById('rs-name').textContent = product.name;
+      document.getElementById('rs-current').value = `${product.stock_quantity} in stock`;
+      document.getElementById('rs-qty').value = '';
+      document.getElementById('restock-error').style.display = 'none';
+      document.getElementById('restock-confirm-btn').disabled = false;
+      document.getElementById('restock-confirm-btn').textContent = 'Confirm Restock';
 
+      document.getElementById('restock-panel').style.display = 'block';
+      document.getElementById('restock-panel-overlay').style.display = 'block';
+    }
+
+    function closeRestockPanel() {
+      document.getElementById('restock-panel').style.display = 'none';
+      document.getElementById('restock-panel-overlay').style.display = 'none';
+      restockingProductId = null;
+    }
+
+    async function restock() {
+      const errorEl = document.getElementById('restock-error');
+      errorEl.style.display = 'none';
+
+      const addQty = parseInt(document.getElementById('rs-qty').value, 10);
+      if (isNaN(addQty) || addQty < 1) {
+        errorEl.textContent = 'Please enter a valid quantity to add.';
+        errorEl.style.display = 'block';
         return;
-
       }
 
+      const product = allProducts.find(p => p.id === restockingProductId);
+      if (!product) return;
 
-      const {
-        error
-      } = await supabaseClient
-        .from('incoming_transfers')
-        .update({
-          payment_status: 'paid'
-        })
-        .eq('id', id);
+      const btn = document.getElementById('restock-confirm-btn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
 
+      const newQty = product.stock_quantity + addQty;
+      const { error } = await supabaseClient
+        .from('products')
+        .update({ stock_quantity: newQty })
+        .eq('id', restockingProductId);
+
+      btn.disabled = false;
+      btn.textContent = 'Confirm Restock';
 
       if (error) {
-
-        console.error(
-          'Payment update error:',
-          error
-        );
-
-        alert(
-          'Error: ' +
-          error.message
-        );
-
+        errorEl.textContent = 'Error: ' + error.message;
+        errorEl.style.display = 'block';
         return;
-
       }
 
-
-      await loadIncomingTransfers();
-
+      await loadProducts();
+      const scanNext = receiveViaCamera;
+      receiveViaCamera = false;
+      closeRestockPanel();
+      Scanner.toast(`${product.name}: +${addQty} (now ${newQty})`);
+      if (scanNext) openReceiveCamera();   // camera flow: scan the next item
     }
 
+    // ---------- send shop stock straight to the lorry ----------
+    let lorryProductId = null;
 
-    // ==========================================================
-    // NUMBER FORMAT
-    // ==========================================================
-
-    function formatNumber(value) {
-
-      return Number(value || 0)
-        .toLocaleString(
-          'en-KE',
-          {
-            maximumFractionDigits: 2
-          }
-        );
-
+    // Only mattresses may be sent to the lorry (matches mattress, mattresses, matress, matresses...)
+    function isMattress(p) {
+      return /matt?res/i.test(`${p.name || ''} ${p.category || ''}`);
     }
 
+    function openLorryTransfer(productId) {
+      const product = allProducts.find(p => p.id === productId);
+      if (!product) return;
+      if (!isMattress(product)) { alert('Only mattresses can be sent to the lorry.'); return; }
+      lorryProductId = productId;
 
-    // ==========================================================
-    // HTML ESCAPING
-    // ==========================================================
+      document.getElementById('lt-name').textContent = product.name;
+      document.getElementById('lt-current').value = `${product.stock_quantity} in shop`;
+      document.getElementById('lt-qty').value = '';
+      document.getElementById('lt-error').style.display = 'none';
+      document.getElementById('lt-confirm-btn').disabled = false;
+      document.getElementById('lt-confirm-btn').textContent = 'Send to Lorry';
 
-    function escapeHtml(value) {
+      document.getElementById('lorry-panel').style.display = 'block';
+      document.getElementById('lorry-panel-overlay').style.display = 'block';
+      loadStoreMattressOptions(product);
+    }
 
-      const div =
-        document.createElement('div');
+    // Store mattress list for the picker (prices come from the Store, never from the shop)
+    function storeLabel(sp) {
+      return [sp.size, sp.name, sp.density, sp.manufacturer ? `— ${sp.manufacturer}` : ''].filter(Boolean).join(' ').trim();
+    }
 
-      div.textContent =
-        value ?? '';
+    async function loadStoreMattressOptions(shopProduct) {
+      const sel = document.getElementById('lt-store-product');
+      sel.innerHTML = '<option value="">Loading Store products...</option>';
+      if (!navigator.onLine) { sel.innerHTML = '<option value="">Needs internet</option>'; return; }
 
+      const { data, error } = await supabaseClient.from('store_products').select('*').eq('is_active', true).order('name');
+      if (error) { sel.innerHTML = '<option value="">Could not load Store products</option>'; console.error(error); return; }
+
+      const list = (data || []).filter(sp => /matt?res/i.test(`${sp.name || ''} ${sp.category || ''}`));
+      sel.innerHTML = '<option value="">— choose the Store product —</option>' + list.map(sp =>
+        `<option value="${escapeAttr(String(sp.id))}">${escapeHtml(storeLabel(sp))} — Ksh ${Number(sp.price || 0).toLocaleString()}</option>`
+      ).join('');
+
+      // Pre-select the likely match (size + brand must both appear in the shop name)
+      const shopName = (shopProduct.name || '').toLowerCase();
+      let best = null, bestScore = 0;
+      list.forEach(sp => {
+        const size = (sp.size || '').toLowerCase().trim();
+        const brand = (sp.manufacturer || '').toLowerCase().trim();
+        const dens = (sp.density || '').toLowerCase().trim();
+        if (!size || !brand || !shopName.includes(size) || !shopName.includes(brand)) return;
+        const score = 2 + (dens && shopName.includes(dens) ? 1 + dens.length / 100 : 0);
+        if (score > bestScore) { best = sp; bestScore = score; }
+      });
+      if (best) sel.value = String(best.id);
+    }
+
+    function closeLorryPanel() {
+      document.getElementById('lorry-panel').style.display = 'none';
+      document.getElementById('lorry-panel-overlay').style.display = 'none';
+      lorryProductId = null;
+    }
+
+    async function sendToLorry() {
+      const errorEl = document.getElementById('lt-error');
+      errorEl.style.display = 'none';
+      const showErr = (m) => { errorEl.textContent = m; errorEl.style.display = 'block'; };
+
+      const qty = parseFloat(document.getElementById('lt-qty').value);
+      const product = allProducts.find(p => p.id === lorryProductId);
+      if (!product) return;
+      if (!isMattress(product)) return showErr('Only mattresses can be sent to the lorry.');
+
+      const storeId = document.getElementById('lt-store-product').value;
+      if (!storeId) return showErr('Choose which Store product this mattress is sent as.');
+      if (!qty || qty <= 0) return showErr('Please enter a valid quantity.');
+      if (qty > Number(product.stock_quantity)) return showErr(`Only ${product.stock_quantity} of ${product.name} in shop.`);
+      if (!navigator.onLine) return showErr('Sending stock to the lorry needs internet.');
+
+      const btn = document.getElementById('lt-confirm-btn');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      const { error } = await supabaseClient.rpc('transfer_shop_to_lorry', {
+        p_product_id: lorryProductId,
+        p_store_product_id: storeId,
+        p_quantity: qty,
+        p_staff_id: currentStaff.id,
+        p_notes: null
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Send to Lorry';
+
+      if (error) return showErr('Error: ' + error.message);
+
+      const name = product.name;
+      closeLorryPanel();
+      await loadProducts();
+      Scanner.toast(`${name}: ${qty} sent to lorry`);
+    }
+
+    async function deleteProduct(productId, productName) {
+      if (!confirm(`Delete "${productName}" permanently? This cannot be undone.`)) return;
+      const { error } = await supabaseClient.from('products').delete().eq('id', productId);
+      if (error) { alert('Error: ' + error.message); return; }
+      await loadProducts();
+    }
+
+    let editingProductId = null;
+
+    function editProduct(productId) {
+      const product = allProducts.find(p => p.id === productId);
+      editingProductId = productId;
+
+      document.getElementById('ep-name').value = product.name || '';
+      document.getElementById('ep-department').value = product.department || 'Household Items';
+      document.getElementById('ep-type').value = product.category || '';
+      document.getElementById('ep-stock').value = product.stock_quantity ?? 0;
+      document.getElementById('ep-cost').value = product.cost ?? '';
+      document.getElementById('ep-price').value = product.price ?? '';
+      document.getElementById('ep-photo').value = '';
+      document.getElementById('ep-barcode').value = product.barcode || '';
+      document.getElementById('ep-current-photo').innerHTML = product.photo_url
+        ? `<img src="${escapeHtml(product.photo_url)}" style="width:80px; height:80px; object-fit:cover; border-radius:8px;">`
+        : `<span style="color:var(--muted); font-size:0.85rem;">No photo yet</span>`;
+      document.getElementById('edit-product-error').style.display = 'none';
+
+      document.getElementById('edit-product-panel').style.display = 'block';
+      document.getElementById('edit-panel-overlay').style.display = 'block';
+    }
+
+    function closeEditPanel() {
+      document.getElementById('edit-product-panel').style.display = 'none';
+      document.getElementById('edit-panel-overlay').style.display = 'none';
+      editingProductId = null;
+    }
+
+    async function saveProductEdit() {
+      const errorEl = document.getElementById('edit-product-error');
+      errorEl.style.display = 'none';
+
+      const name = document.getElementById('ep-name').value.trim();
+      const department = document.getElementById('ep-department').value;
+      const category = document.getElementById('ep-type').value.trim();
+      const stock_quantity = parseInt(document.getElementById('ep-stock').value, 10);
+      const cost = parseFloat(document.getElementById('ep-cost').value);
+      const price = parseFloat(document.getElementById('ep-price').value);
+      const photoFile = document.getElementById('ep-photo').files[0];
+      const barcode = document.getElementById('ep-barcode').value.trim() || null;
+
+      if (!name || isNaN(price)) {
+        errorEl.textContent = 'Name and selling price are required.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      const btn = document.getElementById('save-edit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const updates = {
+        name, department, category, price,
+        cost: isNaN(cost) ? 0 : cost,
+        stock_quantity: isNaN(stock_quantity) ? 0 : stock_quantity,
+        barcode
+      };
+
+      if (photoFile) {
+        const fileName = `${Date.now()}_${photoFile.name.replace(/\s+/g, '_')}`;
+        const { error: uploadError } = await supabaseClient.storage
+          .from('product-photos').upload(fileName, photoFile);
+        if (uploadError) {
+          errorEl.textContent = 'Photo upload failed: ' + uploadError.message;
+          errorEl.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Save Changes';
+          return;
+        }
+        const { data: urlData } = supabaseClient.storage.from('product-photos').getPublicUrl(fileName);
+        updates.photo_url = urlData.publicUrl;
+      }
+
+      const { error } = await supabaseClient.from('products').update(updates).eq('id', editingProductId);
+
+      btn.disabled = false;
+      btn.textContent = 'Save Changes';
+
+      if (error) {
+        errorEl.textContent = barcodeErrorMessage(error);
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      closeEditPanel();
+      await loadProducts();
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str ?? '';
       return div.innerHTML;
-
     }
 
+    function escapeAttr(str) { return (str ?? '').replace(/"/g, '&quot;'); }
 
-    // ==========================================================
-    // JAVASCRIPT STRING ESCAPING
-    // ==========================================================
-
-    function escapeJs(value) {
-
-      return String(value ?? '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'");
-
+    function populateAutocompleteLists() {
+      const fill = (listId, values) => {
+        const el = document.getElementById(listId);
+        if (!el) return;
+        const unique = [...new Set(values.filter(Boolean).map(v => v.trim()).filter(Boolean))].sort();
+        el.innerHTML = unique.map(v => `<option value="${escapeAttr(v)}">`).join('');
+      };
+      fill('name-options', allProducts.map(p => p.name));
+      fill('type-options', allProducts.map(p => p.category));
     }
-
   </script>
-
 </body>
 </html>
