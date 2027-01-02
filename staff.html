@@ -131,11 +131,14 @@ button, .btn { border-radius:0; font-weight:700; }
         <table>
           <thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Status</th><th></th></tr></thead>
           <tbody>
-            ${staffRows.map(s => `
+            ${[['Owner', ['admin', 'owner']], ['Shop POS', ['cashier', 'manager']],
+               ['Store', ['store_staff']], ['Lorry', ['lorry_seller']]].map(([title, roles]) => {
+              const group = staffRows.filter(s => roles.includes(s.role));
+              return group.length ? `<tr><th colspan="5">${title} (${group.length})</th></tr>` + group.map(s => `
               <tr>
                 <td>${escapeHtml(s.full_name)}</td>
                 <td><span class="badge in_stock">${s.role}</span></td>
-                <td style="font-size:0.8rem;">${s.role === 'admin' ? 'Both (admin)' : escapeHtml(s.department || '⚠️ none set')}</td>
+                <td style="font-size:0.8rem;">${['admin', 'owner'].includes(s.role) ? 'Both' : ['cashier', 'manager'].includes(s.role) ? escapeHtml(s.department || '⚠️ none set') : '—'}</td>
                 <td>${s.is_active ? '<span class="badge in_stock">active</span>' : '<span class="badge low">inactive</span>'}</td>
                 <td style="display:flex; gap:6px;">
                   ${s.id !== currentStaff.id ? `
@@ -143,7 +146,8 @@ button, .btn { border-radius:0; font-weight:700; }
                     <button class="danger" style="padding:6px 10px; font-size:0.8rem;" onclick='deleteStaff(${JSON.stringify(s.id)}, ${JSON.stringify(s.full_name)})'>Delete</button>
                   ` : '<span style="color:var(--muted); font-size:0.8rem;">You</span>'}
                 </td>
-              </tr>`).join('')}
+              </tr>`).join('') : '';
+            }).join('')}
           </tbody>
         </table>`;
     }
