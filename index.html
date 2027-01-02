@@ -142,6 +142,15 @@
         return;
       }
 
+      if (['store_staff', 'lorry_seller'].includes(staff.role)) {
+        await supabaseClient.auth.signOut({ scope: 'local' });
+        errorEl.textContent = 'This is a Store / Lorry account. Log in on the Store and Lorry app.';
+        errorEl.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+        return;
+      }
+
       window.location.href = homePageFor(staff.role);
     }
 
